@@ -1,0 +1,31 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+# Local capstone notes, diagrams, generated manifests and agent instructions.
+# Keep these on disk; the online code branch excludes them.
+/docs/
+/notebooks/
+/AGENTS.md
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+# Includes EDA charts, CSV summaries, generated reports and Matplotlib cache.
+/artifacts/*
+!/artifacts/.gitkeep
+*.joblib
+*.pkl
+*.pickle
+*.log

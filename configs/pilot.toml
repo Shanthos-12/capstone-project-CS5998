@@ -1,0 +1,54 @@
+# Source preparation, chronological splits and training-only zone selection.
+# Relative storage paths resolve against this file's parent directory.
+[project]
+name = "StreamCast"
+checkpoint_due = "2026-11-30"
+random_seed = 42
+
+[data]
+service = "yellow"
+months = ["2025-01"]
+expansion_months = ["2025-01", "2025-02", "2025-03"]
+timezone = "America/New_York"
+# Interpret naive source timestamps as local NYC wall time, using system zoneinfo.
+timestamp_policy = "naive_local_new_york"
+nonexistent_time_policy = "reject"
+ambiguous_time_policy = "fail_month"
+
+[sources]
+official_page = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+trip_url_template = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month}.parquet"
+zone_lookup_url = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+# Verify the current geometry download target on the official page when needed.
+
+[storage]
+raw = "../data/raw"
+processed = "../data/processed"
+artifacts = "../artifacts"
+reports = "../docs/reports"
+
+[zones]
+borough = "Manhattan"
+count = 20
+selection = "training_pickup_volume"
+selection_tie_break = "location_id_ascending"
+
+[splits]
+method = "chronological_whole_hours"
+rounding = "cumulative_floor"
+train_fraction = 0.70
+validation_fraction = 0.15
+test_fraction = 0.15
+# Boundaries apply before feature warm-up. Never randomly split zone/hour rows.
+
+[features]
+lags_hours = [1, 2, 24, 168]
+rolling_windows_hours = [3, 6, 24]
+rolling_shift_hours = 1
+
+[evaluation]
+top_k = 5
+ranking_tie_break = "location_id_ascending"
+metrics = ["mae", "rmse", "wape"]
+# Return undefined plus numerator/denominator when sum(actual pickups) is zero.
+wape_zero_denominator = "undefined"

@@ -1,0 +1,11 @@
+# Tests
+
+Run `python -m pytest -q`. Current fixtures are explicitly synthetic. A local HTTP server tests repeatability without source contact, same-size corruption and changed-URL detection, preservation of unmanifested raw files, malformed/truncated/missing downloads and recovery. A synthetic Parquet fixture checks period boundaries, nulls, invalid and special zone IDs and timestamp anomalies without filtering. Configuration paths and invalid months are also checked.
+
+`test_preprocessing.py` adds synthetic monthly source files with explicit acquisition manifests. Cases cover pickup-period boundaries, missing/nonfinite timestamps, overlapping rejection reasons, invalid/non-geographic zones, dropoff/ancillary-field retention, duplicate preservation, zero filling with independent full-source coverage, raw/output count reconciliation, UTC/local hours, missing months, corrupt/unmanifested sources, missing global hours, spring-forward, fall-back refusal, unrequested-month gaps and deterministic Parquet bytes. Tests do not download external data. The original HTTP cases require localhost socket access.
+
+`test_splitting.py` adds 16 cases covering exact whole-hour boundaries, cumulative rounding, deterministic ties, held-out-demand perturbations, sensitivity to training demand, zero retention, identical zone sets per hour/split, reproducible artifacts, invalid settings, insufficient history/candidates, corrupt inputs, incomplete/incorrect grids and noncontiguous source months. Changing validation/test demand cannot affect the selected IDs, their training totals, boundaries or training Parquet.
+
+`test_eda.py` adds 11 training-only cases: deny all non-training dataset access, normalise unequal exposure/partial days, preserve zero counts and unusual peaks, handle a complete 23-hour DST day, reject mixed/out-of-window/missing/negative training snapshots, preserve prior artifacts after failure, enforce frozen zone scope, render all six PNGs and escape untrusted zone names in HTML. The rendering case skips explicitly when the optional Matplotlib dependency is not installed.
+
+With plotting dependencies installed there are 42 passing cases total. Forecast-feature leakage tests will be added when features exist; no real trip data or generated charts are committed as fixtures.

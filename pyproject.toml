@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streamcast-capstone"
+version = "0.1.0"
+description = "Reproducible hourly NYC taxi pickup forecasting capstone"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["duckdb==2.0.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+eda = ["matplotlib==3.11.2"]
+
+[project.scripts]
+streamcast = "streamcast.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

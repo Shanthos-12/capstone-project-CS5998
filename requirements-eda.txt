@@ -1,0 +1,12 @@
+# Optional plotting dependencies verified in the project .venv, November 12, 2026.
+# Install after requirements-dev.txt, which pins the shared packaging dependency.
+# Existing analysis uses DuckDB; Pandas and Seaborn are not required.
+matplotlib==3.11.2
+numpy==2.5.4
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.68.0
+kiwisolver==1.5.1
+pillow==13.0.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
