@@ -156,7 +156,7 @@ def _process_month(con, path: Path, month: str, calendar: tuple, lookup: list[di
             FROM classified WHERE rejection_mask = 0 GROUP BY 1, 2
         )
         SELECT z.id AS zone_id, z.borough, z.zone,
-               h.pickup_hour_utc, h.pickup_hour_local, h.utc_offset_minutes,
+               h.pickup_hour_utc, h.pickup_hour_utc AS hour_start, h.pickup_hour_local, h.utc_offset_minutes,
                COALESCE(c.pickup_count, 0)::BIGINT AS pickup_count
         FROM zones z CROSS JOIN hours h
         LEFT JOIN counts c ON c.zone_id = z.id AND c.pickup_hour_utc = h.pickup_hour_utc
@@ -251,7 +251,7 @@ def preprocess(config_path: Path) -> dict:
                 outputs.append({"file": path.name, "size_bytes": path.stat().st_size, "sha256": sha256(path)})
             zone_file = next((Path(base) / data["timezone"] for base in TZPATH if (Path(base) / data["timezone"]).is_file()), None)
             report = {
-                "generated_at_utc": utc_now(), "pipeline_version": "pickup-validation-v1",
+                "generated_at_utc": utc_now(), "pipeline_version": "pickup-validation-v2",
                 "environment": {"python": platform.python_version(), "duckdb": duckdb.__version__, "streamcast": version("streamcast-capstone")},
                 "timezone_rules_sha256": sha256(zone_file) if zone_file else None,
                 "configuration": config, "timezone": data["timezone"],

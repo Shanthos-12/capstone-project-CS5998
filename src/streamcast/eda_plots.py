@@ -13,11 +13,12 @@ from streamcast.ingestion import write_json
 
 CHARTS = [
     ("01-hourly-demand.png", "Hourly pickup totals across selected zones"),
-    ("02-calendar-patterns.png", "Hour-of-day and weekday profiles"),
+    ("02-calendar-patterns.png", "Hour-of-day, weekday and weekend profiles"),
     ("03-zone-volumes.png", "Training pickup volumes by zone"),
     ("04-count-distribution.png", "Zone/hour pickup distributions"),
     ("05-weekday-hour-heatmap.png", "Weekday × local hour profile"),
     ("06-daily-coverage.png", "Daily mean demand and observed-hour exposure"),
+    ("07-zone-hour-heatmap.png", "Zone × local hour demand profile"),
 ]
 
 
@@ -67,8 +68,8 @@ def render_charts(directory: Path, analysis: dict) -> list[tuple]:
         ax.set(xlabel="New York local time", ylabel="Pickups/hour, summed across selected zones", ylim=(0, None), xlim=(times[0], times[-1]))
         save(fig)
 
-        fig = figure((13, 5), "Calendar profiles normalised by observed hours")
-        left, right = fig.subplots(1, 2)
+        fig = figure((18, 5), "Calendar profiles normalised by observed hours")
+        left, right, weekend_ax = fig.subplots(1, 3)
         hours = tables["hour_of_day"]
         left.bar([r["hour"] for r in hours], [r["mean_total_pickups"] for r in hours], color=blue)
         left.set(xlabel="New York local hour", ylabel="Mean selected-zone pickups/hour", xticks=range(0, 24, 2))
@@ -78,6 +79,12 @@ def render_charts(directory: Path, analysis: dict) -> list[tuple]:
         right.bar_label(bars, labels=[f"n={r['observed_hours']}h" for r in weekdays], fontsize=8, padding=3)
         right.margins(y=.18)
         right.set(xlabel="Local weekday; n = observed training hours", ylabel="Mean selected-zone pickups/hour")
+        weekend = tables["weekend"]
+        bars = weekend_ax.bar(range(len(weekend)), [r["mean_total_pickups"] for r in weekend], color=[blue, gold][:len(weekend)])
+        weekend_ax.set_xticks(range(len(weekend)), ["Weekend" if r["is_weekend"] else "Weekday" for r in weekend])
+        weekend_ax.bar_label(bars, labels=[f"n={r['observed_hours']}h" for r in weekend], fontsize=8, padding=3)
+        weekend_ax.margins(y=.18)
+        weekend_ax.set(xlabel="Observed training hours", ylabel="Mean selected-zone pickups/hour")
         save(fig)
 
         fig = figure((13, 9), "Selected-zone training volumes")
@@ -131,6 +138,19 @@ def render_charts(directory: Path, analysis: dict) -> list[tuple]:
         ticks = sorted(set(list(range(0, len(daily), max(1, len(daily)//8))) + [len(daily)-1]))
         lower.set_xticks(ticks, [daily[i]["date"].strftime("%b %d") for i in ticks])
         save(fig)
+        fig = figure((14, 9), "Zone × hour: mean pickups per zone/hour")
+        ax = fig.subplots()
+        index = {row["zone_id"]: i for i, row in enumerate(zones)}
+        matrix = [[math.nan]*24 for _ in zones]
+        for row in tables["zone_hour"]:
+            matrix[index[row["zone_id"]]][row["hour"]] = row["mean_pickups"]
+        image = ax.imshow(matrix, aspect="auto", cmap=mpl.colormaps["YlGnBu"].with_extremes(bad="#E5E7EB"))
+        ax.grid(False)
+        ax.set_xticks(range(0,24,2))
+        ax.set_yticks(range(len(zones)), [f"{r['zone_id']} · {r['zone']}" for r in zones])
+        ax.set_xlabel("New York local hour; unobserved cells are grey")
+        fig.colorbar(image, ax=ax, label="Mean pickups per zone/hour")
+        save(fig)
     return CHARTS
 
 
@@ -146,6 +166,7 @@ def write_report(directory: Path, analysis: dict, charts: list[tuple]) -> None:
         f"The per-zone upper-IQR rule flags {summary['unusual_zone_hours']['count']:,} zone/hours for review. Peaks can be legitimate; no records are removed.",
     ]
     findings += [f"{r['date']} contributes {r['observed_hours']} of {r['expected_calendar_hours']} local calendar hours. Compare daily means, not incomplete-day totals." for r in summary["partial_local_days"]]
+    findings += [f"{'Weekend' if r['is_weekend'] else 'Weekday'} mean: {r['mean_total_pickups']:,.1f} pickups/hour across selected zones from {r['observed_hours']} observed hours." for r in tables["weekend"]]
     title = "StreamCast training-only exploratory analysis"
     window = f"New York interval [{interval['start_local_inclusive']}, {interval['end_local_exclusive']}); end excluded."
     scope = f"{overall['zones']} selected zones · {overall['hours']} hours · {overall['rows']:,} zone/hour rows · {overall['pickups']:,} observed pickups"

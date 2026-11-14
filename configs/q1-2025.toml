@@ -1,0 +1,49 @@
+# Milestone 2 experiment; preserves January pilot outputs in their original paths.
+[project]
+name = "StreamCast"
+checkpoint_due = "2026-11-30"
+random_seed = 42
+
+[data]
+service = "yellow"
+months = ["2025-01", "2025-02", "2025-03"]
+timezone = "America/New_York"
+timestamp_policy = "naive_local_new_york"
+nonexistent_time_policy = "reject"
+ambiguous_time_policy = "fail_month"
+
+[sources]
+official_page = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+trip_url_template = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month}.parquet"
+zone_lookup_url = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+
+[storage]
+raw = "../data/raw"
+processed = "../data/processed/q1-2025"
+reports = "../docs/reports/q1-2025"
+artifacts = "../artifacts/q1-2025"
+
+[zones]
+borough = "Manhattan"
+count = 20
+selection = "training_pickup_volume"
+selection_tie_break = "location_id_ascending"
+
+[splits]
+method = "chronological_whole_hours"
+rounding = "cumulative_floor"
+train_fraction = 0.70
+validation_fraction = 0.15
+test_fraction = 0.15
+
+[features]
+lags_hours = [1, 2, 24, 168]
+rolling_windows_hours = [3, 6, 24]
+rolling_shift_hours = 1
+missing_history_policy = "retain_nulls_then_require_complete_history"
+
+[evaluation]
+top_k = 5
+ranking_tie_break = "location_id_ascending"
+metrics = ["mae", "rmse", "wape"]
+wape_zero_denominator = "undefined"

@@ -110,6 +110,8 @@ def analyze_training(config_path: Path) -> dict:
             "hourly_totals": "SELECT * FROM hourly_totals ORDER BY pickup_hour_utc",
             "hour_of_day": "SELECT EXTRACT(hour FROM pickup_hour_local)::INTEGER AS hour,COUNT(*) AS observed_hours,AVG(total_pickups) AS mean_total_pickups FROM hourly_totals GROUP BY 1 ORDER BY 1",
             "weekday": "SELECT EXTRACT(isodow FROM pickup_hour_local)::INTEGER AS weekday,COUNT(*) AS observed_hours,AVG(total_pickups) AS mean_total_pickups FROM hourly_totals GROUP BY 1 ORDER BY 1",
+            "weekend": "SELECT (EXTRACT(isodow FROM pickup_hour_local)>=6) AS is_weekend,COUNT(*) AS observed_hours,AVG(total_pickups) AS mean_total_pickups FROM hourly_totals GROUP BY 1 ORDER BY 1",
+            "zone_hour": "SELECT zone_id,MIN(zone) AS zone,EXTRACT(hour FROM pickup_hour_local)::INTEGER AS hour,COUNT(*) AS observed_hours,AVG(pickup_count) AS mean_pickups FROM training GROUP BY 1,3 ORDER BY zone_id,hour",
             "weekday_hour": "SELECT EXTRACT(isodow FROM pickup_hour_local)::INTEGER AS weekday,EXTRACT(hour FROM pickup_hour_local)::INTEGER AS hour,COUNT(*) AS observed_hours,AVG(total_pickups) AS mean_total_pickups FROM hourly_totals GROUP BY 1,2 ORDER BY 1,2",
             "daily": "SELECT CAST(pickup_hour_local AS DATE) AS date,COUNT(*) AS observed_hours,SUM(total_pickups)::BIGINT AS total_pickups,AVG(total_pickups) AS mean_pickups_per_observed_hour FROM hourly_totals GROUP BY 1 ORDER BY 1",
             "zones": "SELECT zone_id,MIN(zone) AS zone,COUNT(*) AS observed_hours,SUM(pickup_count)::BIGINT AS total_pickups,AVG(pickup_count) AS mean,MEDIAN(pickup_count) AS median,QUANTILE_CONT(pickup_count,.25) AS q1,QUANTILE_CONT(pickup_count,.75) AS q3,QUANTILE_CONT(pickup_count,.95) AS p95,MIN(pickup_count) AS minimum,MAX(pickup_count) AS maximum,COUNT(*) FILTER(WHERE pickup_count=0) AS zero_hours FROM training GROUP BY 1 ORDER BY total_pickups DESC,zone_id",
@@ -141,6 +143,7 @@ def analyze_training(config_path: Path) -> dict:
                   "A partial day also changes its weekday's mix of hours; weekday means are descriptive and not adjusted for that composition.",
                   "No new zero filling, outlier removal or zone reselection occurs.",
                   "Validation/test/shared datasets are not opened or hashed.",
+                  "January–March covers only one quarter; it cannot establish annual seasonality or behavior in other seasons.",
                   "Results describe training-selected busy zones and are not citywide estimates or causal claims."]}
     return {"summary": summary, "tables": tables}
 
@@ -159,7 +162,7 @@ def run_eda(config_path: Path) -> dict:
     from streamcast.eda_plots import render_charts, write_report
     config = load_config(config_path)
     artifacts = storage_path(config_path, config, "artifacts")
-    if artifacts != config_path.resolve().parent.parent / "artifacts":
+    if not artifacts.is_relative_to(config_path.resolve().parent.parent / "artifacts"):
         raise ValueError("EDA must use the repository's Git-ignored artifacts directory")
     analysis = analyze_training(config_path)
     artifacts.mkdir(parents=True, exist_ok=True)

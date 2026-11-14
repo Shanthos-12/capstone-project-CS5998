@@ -8,4 +8,6 @@ Run `python -m pytest -q`. Current fixtures are explicitly synthetic. A local HT
 
 `test_eda.py` adds 11 training-only cases: deny all non-training dataset access, normalise unequal exposure/partial days, preserve zero counts and unusual peaks, handle a complete 23-hour DST day, reject mixed/out-of-window/missing/negative training snapshots, preserve prior artifacts after failure, enforce frozen zone scope, render all six PNGs and escape untrusted zone names in HTML. The rendering case skips explicitly when the optional Matplotlib dependency is not installed.
 
-With plotting dependencies installed there are 42 passing cases total. Forecast-feature leakage tests will be added when features exist; no real trip data or generated charts are committed as fixtures.
+`test_features.py` adds twelve cases for exact 1/2/24/168-hour lags, prior 3/6/24-hour means, cross-zone isolation, H-or-later demand perturbations, missing-hour gaps, warm-up nulls versus observed zeros, DST elapsed-hour semantics, malformed keys/settings, frozen split boundaries, past validation history and repeat output hashes. `test_coverage.py` adds two actual-schema/missing-source cases. `test_milestone2.py` exercises the complete local-only rebuild, including zero-demand targets, selected-trip reconciliation, feature eligibility and seven charts, while forbidding the downloader.
+
+With plotting dependencies installed there are 57 passing cases total. No real trip data or generated charts are committed as fixtures.

@@ -65,6 +65,10 @@ def test_means_account_for_unequal_exposure_and_partial_days(tmp_path):
     assert {row["mean_total_pickups"] for row in tables["hour_of_day"]} == {4}
     assert {row["mean_total_pickups"] for row in tables["weekday"]} == {4}
     assert {row["observed_hours"] for row in tables["weekday"]} == {72, 88}
+    assert {row["mean_total_pickups"] for row in tables["weekend"]} == {4}
+    assert sum(row["observed_hours"] for row in tables["weekend"]) == 520
+    assert len(tables["zone_hour"]) == 48
+    assert {row["mean_pickups"] for row in tables["zone_hour"]} == {2}
     partial = summary["partial_local_days"]
     assert len(partial) == 1 and partial[0]["observed_hours"] == 16
     assert partial[0]["expected_calendar_hours"] == 24
@@ -133,7 +137,7 @@ def test_report_escapes_zone_text_and_all_charts_render(tmp_path):
     output = Path(report["output_directory"])
     manifest = json.loads((output / "manifest.json").read_text())
     charts = sorted((output / "charts").glob("*.png"))
-    assert len(charts) == 6
+    assert len(charts) == 7
     assert all(path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n") and path.stat().st_size > 5000 for path in charts)
     assert all(sha256(output / item["file"]) == item["sha256"] for item in manifest["files"])
     assert (output / "tables/unusual_zone_hours.csv").read_text().startswith("zone_id,")

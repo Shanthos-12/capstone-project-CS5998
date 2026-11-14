@@ -25,9 +25,13 @@ def main(argv: list[str] | None = None) -> int:
         ("preprocess", "Validate local pickups and build coverage-aware hourly Parquet datasets."),
         ("split", "Create chronological splits and select zones using training pickups only."),
         ("eda", "Generate training-only charts, tables and report under ignored artifacts/eda."),
+        ("features", "Generate leakage-safe elapsed-hour features and eligible split datasets."),
+        ("coverage", "Audit local monthly sources, missing files and actual schema differences."),
     ]:
         subcommand = commands.add_parser(command, help=help_text)
         subcommand.add_argument("--config", type=Path, default=Path("configs/pilot.toml"))
+    milestone = commands.add_parser("milestone2", help="Rebuild Q1 data preparation, features and training-only EDA without downloads.")
+    milestone.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
     args = parser.parse_args(argv)
 
     try:
@@ -37,6 +41,24 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "milestone2":
+            from streamcast.milestone2 import rebuild_milestone2
+            report = rebuild_milestone2(args.config)
+            print(f"Milestone 2 complete: {report['hours']} hours; {report['hourly_rows']:,} selected-zone rows")
+            print(f"Report: {storage_path(args.config, config, 'reports') / 'milestone2-report.json'}")
+            return 0
+        if args.command == "coverage":
+            from streamcast.coverage import assess_coverage
+            report = assess_coverage(args.config)
+            print(f"Verified source coverage: {report['complete']}; report: {storage_path(args.config, config, 'reports') / 'coverage-report.json'}")
+            return 0 if report["complete"] else 2
+        if args.command == "features":
+            from streamcast.features import generate_features
+            report = generate_features(args.config)
+            for split in report["splits"]:
+                print(f"{split['split']}: {split['eligible_rows']:,} eligible / {split['all_rows']:,} total rows")
+            print(f"Report: {storage_path(args.config, config, 'reports') / 'feature-report.json'}")
+            return 0
         if args.command == "eda":
             from streamcast.eda import run_eda
             report = run_eda(args.config)
