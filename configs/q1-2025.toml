@@ -47,3 +47,18 @@ top_k = 5
 ranking_tie_break = "location_id_ascending"
 metrics = ["mae", "rmse", "wape"]
 wape_zero_denominator = "undefined"
+
+# Freeze these choices before final test access. Reuse a frozen run for evaluation;
+# a new run name records a distinct experiment, including prior test history.
+[modelling]
+run_name = "q1-poisson-v2"
+num_boost_round = 500
+early_stopping_rounds = 40
+learning_rate = 0.05
+num_leaves = 31
+min_data_in_leaf = 40
+num_threads = 2
+peak_hours = [16, 17, 18, 19]
+spatial = true
+boundary_file = "../data/raw/taxi_zones.geojson"
+boundary_url = "https://data.cityofnewyork.us/api/v3/views/8meu-9t5y/query.geojson?accessType=DOWNLOAD"

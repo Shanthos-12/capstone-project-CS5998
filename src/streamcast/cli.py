@@ -32,6 +32,13 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--config", type=Path, default=Path("configs/pilot.toml"))
     milestone = commands.add_parser("milestone2", help="Rebuild Q1 data preparation, features and training-only EDA without downloads.")
     milestone.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
+    for command, help_text in [
+        ("baselines", "Evaluate historical baselines on validation only, without LightGBM dependencies."),
+        ("train", "Compare baselines and LightGBM on validation; freeze selected training-only model."),
+        ("evaluate", "Evaluate a frozen experiment once on held-out test; reuse verified saved results thereafter."),
+    ]:
+        model_command = commands.add_parser(command, help=help_text)
+        model_command.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
     args = parser.parse_args(argv)
 
     try:
@@ -41,6 +48,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command in {"baselines", "train", "evaluate"}:
+            from streamcast.modelling import train_experiment, evaluate_experiment, validation_baselines
+            report = {"baselines": validation_baselines, "train": train_experiment, "evaluate": evaluate_experiment}[args.command](args.config)
+            if "selected_model" in report:
+                print(f"Selected model (validation): {report['selected_model']}")
+            for name, result in report["metrics"].items():
+                m = result["overall"]
+                print(f"{name}: MAE={m['mae']:.4f}; RMSE={m['rmse']:.4f}; WAPE fraction={m['wape']}")
+            print(f"Artifacts: {report.get('directory', storage_path(args.config, config, 'artifacts') / 'experiments' / config['modelling']['run_name'])}")
+            if args.command == "train":
+                print(f"Spatial experiment: {report['spatial_status']}")
+            return 0
         if args.command == "milestone2":
             from streamcast.milestone2 import rebuild_milestone2
             report = rebuild_milestone2(args.config)

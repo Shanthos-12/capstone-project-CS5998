@@ -12,8 +12,10 @@ StreamCast forecasts hourly NYC Yellow Taxi pickups and ranks the five zones wit
 - Elapsed-hour forecasting lags and shifted rolling features with explicit missing-history handling.
 - Training-only exploratory analysis with seven charts, CSV summaries and a local HTML report.
 - Synthetic tests for transformations, source integrity and temporal leakage prevention.
+- Previous-hour/day/week baselines and keyed error/hotspot evaluation on common eligible rows.
+- LightGBM temporal/spatial experiment code, validation selection, immutable model/configuration freeze and separate final-test command.
 
-Historical baselines, LightGBM, evaluation and FastAPI prediction serving are the next stages. No trained forecasting model or API is implemented yet.
+Real Q1 baseline, temporal/spatial LightGBM and final held-out experiments are complete. Models, predictions, metrics and diagnostics are saved locally. FastAPI prediction serving remains planned.
 
 ## Requirements and setup
 
@@ -87,6 +89,73 @@ Preparation permits later validation/test rows to use earlier observed counts as
 
 Reports include `coverage-report.json`, `feature-report.json` and `milestone2-report.json`. The EDA report is `artifacts/q1-2025/eda/report.html`. All generated data/charts/reports remain ignored by Git. Rebuilds produce equivalent data and findings; check/acquisition timestamps and provenance metadata can differ. Q1 supports only limited seasonal description and cannot establish annual seasonality.
 
+## Milestone 3: modelling and evaluation
+
+The modelling code uses the existing Q1 splits and selected zones. It never downloads inputs or installs dependencies. User setup, from the repository root (official package distributions on PyPI):
+
+```bash
+.venv/bin/python -m pip install -r requirements-models.txt
+```
+
+For the spatial experiment, download the official [NYC Taxi Zones GeoJSON](https://catalog.data.gov/dataset/nyc-taxi-zones) once to the ignored raw directory. Preserve the downloaded file and capture acquisition time:
+
+```bash
+curl --fail --location \
+  --dump-header data/raw/taxi_zones.geojson.response-headers.txt \
+  'https://data.cityofnewyork.us/api/v3/views/8meu-9t5y/query.geojson?accessType=DOWNLOAD' \
+  --output data/raw/taxi_zones.geojson
+date -u +%Y-%m-%dT%H:%M:%SZ > data/raw/taxi_zones.geojson.acquired-at.txt
+```
+
+Do not overwrite an existing raw boundary file; reuse it and its acquisition record. Training records the source URL, size, SHA-256 and acquisition time. This is a static reference geography, not demand selected from held-out performance; its later publication/version is a retrospective boundary-stability assumption.
+
+```bash
+# Baseline development needs only existing dependencies and opens validation targets.
+.venv/bin/python -m streamcast baselines --config configs/q1-2025.toml
+# Train on training only, early-stop/select on validation, save and freeze.
+.venv/bin/python -m streamcast train --config configs/q1-2025.toml
+# Verify the freeze, then evaluate final test. Subsequent calls verify/reuse results.
+.venv/bin/python -m streamcast evaluate --config configs/q1-2025.toml
+```
+
+The fixed experiment is one global Poisson LightGBM per variant, at most 500 rounds, learning rate 0.05, 31 leaves, minimum 40 rows/leaf, two threads and seed 42. Both variants use validation MAE early stopping with patience 40. Lowest validation MAE selects the LightGBM variant; temporal wins exact ties. No refit or clipping occurs; fractional nonnegative predictions enter metrics. Zone codes come from the frozen training-selected cohort, with unknown zones refused. No learned imputation/scaling is used.
+
+Spatial neighbours use exact queen contiguity (shared edge or point, Shapely `touches`), restricted to selected modelled zones. Invalid polygons are repaired with `make_valid` and reported; empty/nonpolygonal/still-invalid repairs fail. Disconnected zones receive structural sum/mean zero and neighbour count zero; missing H−1 neighbour history remains null and prevents a silent row drop. There is no distance buffer or coordinate snapping. Two lagged features (sum/mean) plus fixed neighbour count are added. Temporal and spatial models use identical target rows and equal tuning budgets. Missing geometry/acquisition metadata permits a temporal run but explicitly marks spatial unfinished.
+
+The actual source contains 263 valid polygon records and 260 unique LocationIDs. Consistently named parts for zones 56 (two rows) and 103 (three rows) are dissolved by LocationID with `unary_union`; conflicting names/boroughs fail. The fixed cohort has 30 undirected adjacency edges. Zone 140 has no eligible neighbours under exact `touches`: its geometry slightly overlaps zone 141, so this predicate excludes that pair. Geometry validity does not guarantee a perfect geographic partition; this is a limitation of the fixed topology rule, not evidence of physical isolation. No adjacency policy was changed after test results.
+
+MAE/RMSE/WAPE are saved overall and by zone, local hour, weekday/weekend and peak/off-peak. Peak means local hours 16–19, fixed before test access. WAPE is a fraction and undefined for zero actual totals. The equal-zone summary averages each zone's metric, excluding undefined WAPE zones and recording how many are defined. Improvements retain negative values and are undefined for a zero baseline metric. Primary Precision@5/Recall@5 use complete 20-zone hours and ascending zone ID for ties; both measures coincide for equally sized five-zone sets.
+
+Real **validation-only** results (6,480 rows / 324 complete hours):
+
+| Method | MAE | RMSE | WAPE fraction | Precision@5 = Recall@5 |
+|---|---:|---:|---:|---:|
+| Previous hour | 36.7557 | 55.9344 | 0.238574 | 0.718519 |
+| 24 elapsed hours earlier | 45.8307 | 81.5151 | 0.297479 | 0.699383 |
+| 168 elapsed hours earlier | 32.9164 | 53.2985 | 0.213654 | 0.745062 |
+| LightGBM temporal | 20.7525 | 33.3620 | 0.134701 | 0.793827 |
+| LightGBM spatial | 20.6626 | 33.0700 | 0.134117 | 0.800000 |
+
+Spatial LightGBM was selected using validation MAE, a 0.43% reduction versus temporal. Both models reached the preconfigured 500-round cap; no tuning-budget increase or refit followed. An initial temporal-only `q1-poisson-v1` run is preserved: the boundary acquisition record was not yet present when it started. It never evaluated test. The complete `q1-poisson-v2` experiment used the same hyperparameters, added verified geometry, and froze before any test evaluation.
+
+Final **held-out test** results (6,480 identical targets / 324 complete hours; zero ranking exclusions):
+
+| Method | MAE | RMSE | WAPE fraction | Precision@5 = Recall@5 |
+|---|---:|---:|---:|---:|
+| Previous hour | 35.8312 | 54.3197 | 0.231731 | 0.751235 |
+| 24 elapsed hours earlier | 43.5798 | 77.6461 | 0.281844 | 0.732099 |
+| 168 elapsed hours earlier | 25.4520 | 40.6188 | 0.164606 | 0.776543 |
+| LightGBM temporal | 18.7092 | 29.1172 | 0.120998 | 0.827160 |
+| LightGBM spatial — selected on validation | 18.6094 | 28.8910 | 0.120353 | 0.827778 |
+
+The selected model reduces test MAE 26.88% versus the strongest (weekly) baseline. Spatial MAE is 0.53% below temporal on this test window: a small point-estimate gain, without a statistical-significance claim. Equal-zone spatial MAE/RMSE/WAPE are 18.6094 / 28.0027 / 0.121862 (20 defined zones). Pooled and equal-zone MAE coincide because every zone has the same number of eligible hours. Baseline development outputs remain in `artifacts/q1-2025/baseline-development/validation/`.
+
+Frozen experiments are in `artifacts/q1-2025/experiments/<run_name>/`: native model text files, schema/category mapping, adjacency, `freeze.json`, validation predictions/metrics/plots/report, and (only after evaluation) `test/` predictions/metrics/plots/report. Metadata records input hashes, configuration, versions, source manifests, code fingerprints, Git revision/dirty state, fit duration and selected iterations. The saved selected model stays trained only on training data. The default completed run name is `q1-poisson-v2`; its selected artifact is `lightgbm_spatial.txt`.
+
+Training refuses to overwrite a frozen run. Evaluation refuses changed code/configuration/inputs/models and writes an access marker before opening test targets. Completed evaluation is idempotent and verifies saved outputs. A failed final-test attempt retains its marker and requires investigation rather than an automatic retry. A separately named later experiment records earlier test access; it must not be presented as an untouched test experiment. To reproduce on a fresh checkout, restore the recorded input and dependency identities, run Milestone 2, then the commands above. Check/acquisition timestamps and timing measurements can differ.
+
+Representative plots use the three busiest **training-selected** zones. Native gain/split importance describes associations. Short history, selected-zone scope, static boundary version, vendor observation quality and the assumption of timely prior-hour counts limit interpretation. No API, dashboard, Kafka or deep-learning component is included.
+
 ## Data and evaluation rules
 
 - Preserve original files and duplicate trips; there is no reliable unique trip ID for blind deduplication.
@@ -103,7 +172,7 @@ Reports include `coverage-report.json`, `feature-report.json` and `milestone2-re
 python -m pytest -q
 ```
 
-There are 57 passing cases with plotting dependencies installed. Renderer cases skip explicitly if Matplotlib is absent. New checks cover schema changes/missing files, exact lag/rolling alignment, missing-hour gaps, cross-zone isolation, H-or-later perturbations, DST, warm-up nulls and a complete local-only Milestone 2 rebuild. Fixtures are synthetic; source download tests use a localhost-only HTTP server and do not fetch external data.
+All 75 cases passed across the core suite (68) and seven localhost source-server cases run separately outside the socket-restricted sandbox. The geometry/model subset passed again after adapting to official multipart boundary records. Checks cover source integrity, schema/coverage, exact lag/rolling alignment, gaps, cross-zone isolation, H-or-later temporal/spatial perturbations, DST, warm-up nulls, metric formulas, keyed prediction joins, ranking ties, geometry construction/dissolution, model save/load and experiment freeze/test gates. Optional dependency cases skip explicitly when unavailable. Fixtures are synthetic and never fetch external data. Real validation/test experiments and cached-evaluation integrity checks also completed.
 
 ## Code layout
 

@@ -13,6 +13,7 @@ dependencies = ["duckdb==2.0.0"]
 [project.optional-dependencies]
 dev = ["pytest==9.2.0"]
 eda = ["matplotlib==3.11.2"]
+models = ["lightgbm==4.6.0", "scipy==1.18.1", "numpy==2.5.4", "shapely==2.1.2", "matplotlib==3.11.2"]
 
 [project.scripts]
 streamcast = "streamcast.cli:main"
