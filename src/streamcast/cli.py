@@ -39,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     ]:
         model_command = commands.add_parser(command, help=help_text)
         model_command.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
+    serve = commands.add_parser("serve",help="Serve historical one-hour-ahead predictions with the frozen selected model.")
+    serve.add_argument("--config",type=Path,default=Path("configs/q1-2025.toml"))
+    serve.add_argument("--host",default="127.0.0.1")
+    serve.add_argument("--port",type=int,default=8000)
     args = parser.parse_args(argv)
 
     try:
@@ -48,6 +52,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "serve":
+            if not 1 <= args.port <= 65535:
+                raise ValueError("port must be between 1 and 65535")
+            try:
+                import uvicorn
+                from streamcast.api import create_app
+            except ImportError as exc:
+                raise ValueError("API dependencies are missing; install requirements-api.txt explicitly into .venv") from exc
+            uvicorn.run(create_app(args.config),host=args.host,port=args.port)
+            return 0
         if args.command in {"baselines", "train", "evaluate"}:
             from streamcast.modelling import train_experiment, evaluate_experiment, validation_baselines
             report = {"baselines": validation_baselines, "train": train_experiment, "evaluate": evaluate_experiment}[args.command](args.config)

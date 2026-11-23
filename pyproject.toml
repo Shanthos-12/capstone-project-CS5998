@@ -14,9 +14,13 @@ dependencies = ["duckdb==2.0.0"]
 dev = ["pytest==9.2.0"]
 eda = ["matplotlib==3.11.2"]
 models = ["lightgbm==4.6.0", "scipy==1.18.1", "numpy==2.5.4", "shapely==2.1.2", "matplotlib==3.11.2"]
+api = ["fastapi==0.115.12", "pydantic==2.11.4", "uvicorn==0.34.2", "httpx==0.28.1"]
 
 [project.scripts]
 streamcast = "streamcast.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+markers = ["real_artifacts: optional local Q1 model/data verification; never downloads inputs"]

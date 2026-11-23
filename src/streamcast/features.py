@@ -26,10 +26,39 @@ def feature_settings(config: dict) -> tuple[list[int], list[int]]:
     return sorted(lags), sorted(windows)
 
 
-def add_feature_view(con, lags: list[int], windows: list[int]) -> list[str]:
-    """Input view: observations. Output view: forecast_features, with nulls retained."""
+def add_temporal_values(con, lags: list[int], windows: list[int], targets="observations", history="observations") -> list[str]:
+    """Shared offline/serving kernel: targets need keys/calendar, never target counts."""
     if any(type(n) is not int or n <= 0 for n in lags + windows):
         raise ValueError("Feature periods must be positive integer hours")
+    if not targets.isidentifier() or not history.isidentifier():
+        raise ValueError("Internal feature view names must be identifiers")
+    joins, expressions = [], []
+    names = ["zone_id", "hour_of_day", "day_of_week", "is_weekend"]
+    for lag in lags:
+        joins.append(f"LEFT JOIN {history} h{lag} ON h{lag}.zone_id=t.zone_id AND h{lag}.pickup_hour_utc=t.pickup_hour_utc-INTERVAL '{lag} hours'")
+        expressions.append(f"h{lag}.pickup_count AS lag_{lag}h")
+        names.append(f"lag_{lag}h")
+    for window in windows:
+        joins.append(f"""LEFT JOIN LATERAL (
+            SELECT COUNT(h.pickup_count) AS observed,AVG(h.pickup_count) AS mean_count
+            FROM {history} h WHERE h.zone_id=t.zone_id
+            AND h.pickup_hour_utc>=t.pickup_hour_utc-INTERVAL '{window} hours'
+            AND h.pickup_hour_utc<t.pickup_hour_utc
+        ) w{window} ON TRUE""")
+        expressions.append(f"CASE WHEN w{window}.observed={window} THEN w{window}.mean_count ELSE NULL END AS rolling_mean_{window}h")
+        names.append(f"rolling_mean_{window}h")
+    has_hour_start = "hour_start" in con.table(targets).columns
+    hour_alias = "" if has_hour_start else "t.pickup_hour_utc AS hour_start,"
+    con.sql(f"""SELECT t.*,{hour_alias}
+        EXTRACT(hour FROM t.pickup_hour_local)::SMALLINT AS hour_of_day,
+        (EXTRACT(isodow FROM t.pickup_hour_local)-1)::SMALLINT AS day_of_week,
+        (EXTRACT(isodow FROM t.pickup_hour_local)>=6) AS is_weekend,
+        {', '.join(expressions)} FROM {targets} t {' '.join(joins)}""").create_view("feature_values", replace=True)
+    return names
+
+
+def add_feature_view(con, lags: list[int], windows: list[int]) -> list[str]:
+    """Input view: observations. Output view: forecast_features, with nulls retained."""
     has_hour_start = "hour_start" in con.table("observations").columns
     alias_check = " OR hour_start IS NULL OR hour_start<>pickup_hour_utc" if has_hour_start else ""
     invalid = con.sql(f"""SELECT COUNT(*) FROM observations WHERE zone_id IS NULL
@@ -38,22 +67,7 @@ def add_feature_view(con, lags: list[int], windows: list[int]) -> list[str]:
     duplicates = con.sql("SELECT COUNT(*) FROM (SELECT zone_id,pickup_hour_utc FROM observations GROUP BY 1,2 HAVING COUNT(*)<>1)").fetchall()[0][0]
     if invalid or duplicates:
         raise ValueError("Feature input requires unique, whole-hour zone/time keys and observed nonnegative counts")
-    joins, expressions = [], []
-    names = ["zone_id", "hour_of_day", "day_of_week", "is_weekend"]
-    for lag in lags:
-        joins.append(f"LEFT JOIN observations h{lag} ON h{lag}.zone_id=t.zone_id AND h{lag}.pickup_hour_utc=t.pickup_hour_utc-INTERVAL '{lag} hours'")
-        expressions.append(f"h{lag}.pickup_count AS lag_{lag}h")
-        names.append(f"lag_{lag}h")
-    for window in windows:
-        frame = f"PARTITION BY t.zone_id ORDER BY t.pickup_hour_utc RANGE BETWEEN INTERVAL '{window} hours' PRECEDING AND INTERVAL '1 hour' PRECEDING"
-        expressions.append(f"CASE WHEN COUNT(t.pickup_count) OVER({frame})={window} THEN AVG(t.pickup_count) OVER({frame}) ELSE NULL END AS rolling_mean_{window}h")
-        names.append(f"rolling_mean_{window}h")
-    hour_alias = "" if has_hour_start else "t.pickup_hour_utc AS hour_start,"
-    con.sql(f"""SELECT t.*,{hour_alias}
-        EXTRACT(hour FROM t.pickup_hour_local)::SMALLINT AS hour_of_day,
-        (EXTRACT(isodow FROM t.pickup_hour_local)-1)::SMALLINT AS day_of_week,
-        (EXTRACT(isodow FROM t.pickup_hour_local)>=6) AS is_weekend,
-        {', '.join(expressions)} FROM observations t {' '.join(joins)}""").create_view("feature_values", replace=True)
+    names = add_temporal_values(con, lags, windows)
     ready = " AND ".join(f"{name} IS NOT NULL" for name in names)
     con.sql(f"SELECT *,({ready}) AS feature_ready FROM feature_values").create_view("forecast_features", replace=True)
     return names

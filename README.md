@@ -15,7 +15,7 @@ StreamCast forecasts hourly NYC Yellow Taxi pickups and ranks the five zones wit
 - Previous-hour/day/week baselines and keyed error/hotspot evaluation on common eligible rows.
 - LightGBM temporal/spatial experiment code, validation selection, immutable model/configuration freeze and separate final-test command.
 
-Real Q1 baseline, temporal/spatial LightGBM and final held-out experiments are complete. Models, predictions, metrics and diagnostics are saved locally. FastAPI prediction serving remains planned.
+Real Q1 baseline, temporal/spatial LightGBM and final held-out experiments are complete. Models, predictions, metrics and diagnostics are saved locally. A FastAPI service now provides historical one-hour-ahead replay and hotspot ranking from the selected model.
 
 ## Requirements and setup
 
@@ -154,7 +154,96 @@ Frozen experiments are in `artifacts/q1-2025/experiments/<run_name>/`: native mo
 
 Training refuses to overwrite a frozen run. Evaluation refuses changed code/configuration/inputs/models and writes an access marker before opening test targets. Completed evaluation is idempotent and verifies saved outputs. A failed final-test attempt retains its marker and requires investigation rather than an automatic retry. A separately named later experiment records earlier test access; it must not be presented as an untouched test experiment. To reproduce on a fresh checkout, restore the recorded input and dependency identities, run Milestone 2, then the commands above. Check/acquisition timestamps and timing measurements can differ.
 
-Representative plots use the three busiest **training-selected** zones. Native gain/split importance describes associations. Short history, selected-zone scope, static boundary version, vendor observation quality and the assumption of timely prior-hour counts limit interpretation. No API, dashboard, Kafka or deep-learning component is included.
+Representative plots use the three busiest **training-selected** zones. Native gain/split importance describes associations. Short history, selected-zone scope, static boundary version, vendor observation quality and the assumption of timely prior-hour counts limit interpretation. Milestone 4 adds the prediction API below. Dashboard, Kafka and deep-learning work remain outside this implementation.
+
+## Milestone 4: historical-replay API
+
+The service loads the validation-selected `q1-poisson-v2/lightgbm_spatial` model once at application startup. No model is retrained and no modelling choices change. It uses the frozen feature order, zone-category mapping, adjacency and nonnegative fractional Poisson prediction policy.
+
+User installation from the official [FastAPI](https://pypi.org/project/fastapi/0.115.12/), [Pydantic](https://pypi.org/project/pydantic/2.11.4/), [Uvicorn](https://pypi.org/project/uvicorn/0.34.2/) and [HTTPX](https://pypi.org/project/httpx/0.28.1/) PyPI distributions targets the existing `.venv`. Existing model dependencies must also be available:
+
+```bash
+.venv/bin/python -m pip install -r requirements-api.txt
+.venv/bin/python -m pip check
+MPLCONFIGDIR=artifacts/.matplotlib .venv/bin/python -m streamcast serve \
+  --config configs/q1-2025.toml --host 127.0.0.1 --port 8000
+```
+
+An alternative is `.venv/bin/python -m uvicorn streamcast.api:app --host 127.0.0.1 --port 8000`; it uses `configs/q1-2025.toml` by default or the `STREAMCAST_CONFIG` environment variable. Run from the repository root. Interactive endpoint documentation is available at `http://127.0.0.1:8000/docs` while the service is running.
+
+Required local inputs:
+
+- `artifacts/q1-2025/experiments/q1-poisson-v2/`: `freeze.json`, `lightgbm_spatial.txt`, `feature-schema.json`, `adjacency.json`.
+- `data/processed/q1-2025/modeling-hourly.parquet`, identical to the frozen input identity.
+- The model-compatible library versions recorded in the freeze, plus the API dependencies above.
+
+Startup validates selected-model/schema/category/adjacency/configuration compatibility, model/data checksums and the hourly source grid. Names come from the verified processed source. Missing/incompatible artifacts leave health available and readiness at 503. Required file changes/deletion after startup make readiness and prediction fail until the inputs are restored and the service restarted. No download, zero imputation or model fallback occurs.
+
+For H, each request reads only the necessary zones in `[H−168h,H)` from aggregated Parquet through DuckDB. Spatial requests include neighbouring zones even when those zones are outside the requested output subset. Target calendar rows contain no actual target count. Offline processing and serving share the temporal SQL kernel; existing spatial SQL and category/matrix conversion are reused. Each request has its own database context; Booster prediction access is serialized.
+
+| Endpoint | Contract |
+|---|---|
+| GET `/health` | 200 process health, independently of model readiness |
+| GET `/ready` | 200 `ready=true`, or 503 with a structured readiness reason |
+| GET `/zones` | Supported zone IDs and names |
+| GET `/model` | Safe model ID, feature schema/names, training period, horizon, replay mode and supported range |
+| POST `/predict` | `forecast_hour`, optional distinct nonempty `zone_ids`; omit/null for all 20 zones |
+| POST `/hotspots` | `forecast_hour`, optional integer `k=5`; ranks the full 20-zone universe |
+
+Only explicit ISO-8601 **UTC** timestamps ending in `Z` or `+00:00`, aligned exactly to the hour, are accepted. Naive/local-offset timestamps, ambiguous wall-clock representations, epochs and fractional hours are rejected. New York calendar features are derived from the UTC instant, including spring-forward. The historical source policy continues to refuse ambiguous fall-back months.
+
+Source coverage is `[2025-01-01T05:00:00Z, 2025-04-01T04:00:00Z)`. Complete-history forecast starts are **2025-01-08T05:00:00Z through 2025-04-01T03:00:00Z inclusive**. The response interval is `[forecast_start, forecast_end)`, one elapsed hour. `latest_observation_hour_used=H−1h` denotes the start of the last completed observation interval; that interval ends at H. Forecast responses never include actual pickups from H. This is retrospective replay assuming timely completed counts; public monthly TLC files are not a live pickup feed.
+
+`/model` reports the saved training-split boundaries before feature warm-up. The first 168 hours of that split were excluded from fitting, as recorded in the frozen feature report.
+
+```bash
+curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/ready
+curl http://127.0.0.1:8000/zones
+curl http://127.0.0.1:8000/model
+curl --json '{"forecast_hour":"2025-03-19T12:00:00Z","zone_ids":[161,237]}' \
+  http://127.0.0.1:8000/predict
+curl --json '{"forecast_hour":"2025-03-19T12:00:00Z","k":5}' \
+  http://127.0.0.1:8000/hotspots
+```
+
+Actual selected-zone demonstration response:
+
+```json
+{
+  "forecast_start": "2025-03-19T12:00:00Z",
+  "forecast_end": "2025-03-19T13:00:00Z",
+  "timezone": "UTC",
+  "model_id": "q1-poisson-v2/lightgbm_spatial",
+  "mode": "historical_replay",
+  "latest_observation_hour_used": "2025-03-19T11:00:00Z",
+  "predictions": [
+    {"zone_id": 161, "zone_name": "Midtown Center", "predicted_pickups": 157.77389819428973},
+    {"zone_id": 237, "zone_name": "Upper East Side South", "predicted_pickups": 247.75722199320026}
+  ]
+}
+```
+
+Hotspots return `hotspots` entries with rank, zone ID/name and predicted pickups, plus K and universe size. The demonstrated top five were 236, 186, 237, 239 and 162; the order matched full-zone prediction sorting. Ties use ascending zone ID. Hotspots indicate forecast pickup activity, not supply shortages or optimal driver repositioning.
+
+Errors use `{"error":{"code":"...","message":"...","details":{...}}}`. Readiness failures additionally carry `ready=false`.
+
+| Status | Examples |
+|---|---|
+| 422 | Invalid timestamp/alignment, unsupported/duplicate/empty zones, unknown fields, K outside 1–20, forecast outside source coverage |
+| 409 | Covered hour without warm-up, or missing required lag/rolling/neighbour history |
+| 503 | Unavailable/incompatible/changed artifact or history source, invalid model output or model failure |
+
+Milestone 4 verification completed November 22: **130 tests passed**, including synthetic HTTP/history/leakage/compatibility checks and nine optional real-artifact checks. Seven representative historical hours cover the first warm-up boundary, validation start, both sides of spring-forward, test start, a demonstration hour and the last source hour. Serving matched offline features and saved forecasts within absolute tolerance `1e-10`; the shared kernel also reproduced all 43,180 original feature rows. The live localhost demonstration returned 200 for all six endpoints and 422 for invalid-zone/ambiguous-time requests. Full actual responses and runtime versions are in ignored `artifacts/q1-2025/service/demo-results.json`; parity and preservation evidence is in `verification-report.json` alongside it. The demonstration server was stopped after verification.
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q -m real_artifacts
+```
+
+The real-artifact checks skip explicitly when local Q1 artifacts are absent; they never fetch inputs. Synthetic tests stay separate. ASGI/localhost tests need an execution environment that permits their event-loop/socket operations.
+
+The original Milestone 3 freeze and all canonical results remain unchanged. Its `evaluate` command deliberately requires the complete original application-code identity, so adding service code/refactoring shared feature generation triggers that guard. Do not rewrite the freeze or retrain to bypass it. Serving validates its minimal model/schema/data bundle and uses the explicit parity tests above to demonstrate compatibility with the preserved experiment. Test outcomes are already exposed; further model tuning requires a separately identified experiment.
 
 ## Data and evaluation rules
 
@@ -172,7 +261,7 @@ Representative plots use the three busiest **training-selected** zones. Native g
 python -m pytest -q
 ```
 
-All 75 cases passed across the core suite (68) and seven localhost source-server cases run separately outside the socket-restricted sandbox. The geometry/model subset passed again after adapting to official multipart boundary records. Checks cover source integrity, schema/coverage, exact lag/rolling alignment, gaps, cross-zone isolation, H-or-later temporal/spatial perturbations, DST, warm-up nulls, metric formulas, keyed prediction joins, ranking ties, geometry construction/dissolution, model save/load and experiment freeze/test gates. Optional dependency cases skip explicitly when unavailable. Fixtures are synthetic and never fetch external data. Real validation/test experiments and cached-evaluation integrity checks also completed.
+The complete current suite passed **130 cases**, without skips, in the verified local environment. This includes 121 synthetic/source/HTTP cases and nine explicitly marked real-artifact checks. Tests cover source integrity, coverage, aggregation, chronological boundaries, lag/rolling/spatial timing, H-or-later perturbations, metric/ranking edge cases, model persistence, service startup/readiness, invalid requests and real feature/prediction parity. Optional dependencies and real-artifact cases skip explicitly when unavailable; no test downloads external data. ASGI/source-server tests were run outside the socket-restricted execution sandbox.
 
 ## Code layout
 
