@@ -1,0 +1,51 @@
+import {forecastISO,rank,validateForecast,nyTime,mapPaths} from './logic.mjs';
+const $=id=>document.getElementById(id), fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+let model, zones=[], result=null, sequence=0, paths=[];
+const text=(id,value)=>{$(id).textContent=value;};
+function status(message,error=false){text('status',message);$('status').classList.toggle('error',error);}
+async function request(url,body){
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),30000);
+  try {
+    const response=await fetch(url,{signal:controller.signal,cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error?.message || `Service unavailable (${response.status}).`);
+    return data;
+  }catch(error){if(error.name==='AbortError')throw new Error('The service took too long to respond. Try again.');throw error;}
+  finally{clearTimeout(timer);}
+}
+function clear(){result=null;for(const id of ['total','window','observed','selected-value'])text(id,'—');text('utc','No forecast loaded');text('selected-note','Load a forecast to inspect a zone.');$('hotspots').replaceChildren();$('all-zones').replaceChildren();text('scale-max','— pickups');for(const p of paths){p.setAttribute('fill','#d9e2df');p.classList.remove('selected');p.setAttribute('aria-label',`${zones.find(z=>z.zone_id===Number(p.dataset.id)).zone_name}: forecast unavailable`);p.firstChild.textContent=p.getAttribute('aria-label');}}
+function busy(value){for(const id of ['date','hour','k','forecast'])$(id).disabled=value;}
+function selectZone(id){$('zone').value=String(id);for(const p of paths)p.classList.toggle('selected',Number(p.dataset.id)===id);const row=result?.predictions.find(p=>p.zone_id===id);text('selected-value',row?fmt.format(row.predicted_pickups):'—');text('selected-note',row?`${row.zone_name} · Zone ${id} · predicted pickups during the displayed hour`:'Load a forecast to inspect this zone.');}
+function render(){
+  const rows=result.predictions, max=Math.max(...rows.map(p=>p.predicted_pickups));
+  text('window',`${nyTime(result.forecast_start)} – ${nyTime(result.forecast_end)}`);
+  text('utc',`${result.forecast_start} – ${result.forecast_end}`);
+  text('observed',result.latest_observation_hour_used);text('total',fmt.format(rows.reduce((s,p)=>s+p.predicted_pickups,0)));text('scale-max',`${fmt.format(max)} pickups`);
+  for(const p of paths){const r=rows.find(r=>r.zone_id===Number(p.dataset.id)),t=max?r.predicted_pickups/max:0;const a=[220,239,229],b=[17,115,94];p.setAttribute('fill',`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`);p.setAttribute('aria-label',`${r.zone_name}: ${fmt.format(r.predicted_pickups)} predicted pickups`);p.firstChild.textContent=p.getAttribute('aria-label');}
+  $('hotspots').replaceChildren();rank(rows,Number($('k').value)).forEach((r,i)=>{const li=document.createElement('li'),button=document.createElement('button');button.type='button';const position=document.createElement('span');position.className='rank';position.textContent=String(i+1).padStart(2,'0');const name=document.createElement('span');name.className='zone-name';name.textContent=r.zone_name;const id=document.createElement('small');id.textContent=`Zone ${r.zone_id}`;name.append(id);const count=document.createElement('span');count.className='count';count.textContent=fmt.format(r.predicted_pickups);button.append(position,name,count);button.onclick=()=>selectZone(r.zone_id);li.append(button);$('hotspots').append(li);});
+  $('all-zones').replaceChildren();rank(rows,rows.length).forEach(r=>{const tr=document.createElement('tr');for(const val of [`${r.zone_name} (${r.zone_id})`,fmt.format(r.predicted_pickups)]){const td=document.createElement('td');td.textContent=val;tr.append(td);}$('all-zones').append(tr);});selectZone(Number($('zone').value));
+}
+async function forecast(){
+  const token=++sequence;clear();busy(true);status('Computing the forecast from prior observations…');
+  try{const hour=forecastISO($('date').value,$('hour').value,model);const data=await request('/predict',{forecast_hour:hour});if(token!==sequence)return;result=validateForecast(data,zones,hour);render();status('Forecast loaded. Counts are fractional expectations; rankings use unrounded predictions.');}
+  catch(error){if(token===sequence){clear();status(error.message,true);}}
+  finally{if(token===sequence)busy(false);}
+}
+function options(id,values){$(id).replaceChildren(...values.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;}));}
+async function connect(){
+  const token=++sequence;clear();busy(true);$('retry').disabled=true;$('zone').disabled=true;status('Checking model and historical coverage…');
+  try{
+    await request('/ready');const [meta,zoneData]=await Promise.all([request('/model'),request('/zones')]);if(token!==sequence)return;model=meta;zones=zoneData.zones;
+    options('hour',Array.from({length:24},(_,i)=>[i,`${String(i).padStart(2,'0')}:00`]));options('k',zones.map((_,i)=>[i+1,`Top ${i+1}`]));$('k').value=String(Math.min(5,zones.length));options('zone',zones.map(z=>[z.zone_id,z.zone_name]));$('zone').disabled=false;
+    const first=new Date(model.available_forecast_start),last=new Date(Date.parse(model.available_forecast_end_exclusive)-3600000);
+    $('date').min=first.toISOString().slice(0,10);$('date').max=last.toISOString().slice(0,10);$('date').value=$('date').min;$('hour').value=first.getUTCHours();
+    text('coverage',`Available UTC hours: ${first.toISOString()} through ${last.toISOString()}. Each forecast covers one elapsed hour.`);text('model',`Model: ${model.model_id} · Historical replay · New York calendar features`);text('zone-count',`${zones.length} zones`);
+    $('map').replaceChildren();paths=[];text('map-status','Loading local boundaries…');
+    try{const geometry=await request('/zone-boundaries');if(token!==sequence)return;const shapes=mapPaths(geometry,zones);for(const shape of shapes){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',shape.d);p.setAttribute('fill-rule','evenodd');p.setAttribute('fill','#d9e2df');p.setAttribute('tabindex','0');p.setAttribute('role','button');p.dataset.id=shape.id;const title=document.createElementNS(p.namespaceURI,'title');p.append(title);p.onclick=()=>selectZone(shape.id);p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectZone(shape.id);}};paths.push(p);$('map').append(p);}text('map-status','');}
+    catch(error){if(token!==sequence)return;text('map-status',`Map unavailable: ${error.message} Rankings and zone selection still work.`);}
+    if(token===sequence)await forecast();
+  }catch(error){if(token===sequence)status(`Service unavailable: ${error.message}`,true);}
+  finally{$('retry').disabled=false;}
+}
+$('controls').addEventListener('submit',e=>{e.preventDefault();forecast();});$('retry').onclick=connect;$('zone').onchange=()=>selectZone(Number($('zone').value));$('k').onchange=()=>{if(result)render();};for(const id of ['date','hour'])$(id).onchange=()=>{++sequence;clear();status('Selection changed. Load the forecast for this UTC hour.');};
+connect();

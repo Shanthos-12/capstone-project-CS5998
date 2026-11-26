@@ -22,5 +22,8 @@ streamcast = "streamcast.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+streamcast = ["dashboard/*.html", "dashboard/*.css", "dashboard/*.mjs"]
+
 [tool.pytest.ini_options]
 markers = ["real_artifacts: optional local Q1 model/data verification; never downloads inputs"]

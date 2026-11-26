@@ -9,7 +9,8 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.exceptions import HTTPException
 
@@ -151,6 +152,29 @@ def create_app(config_path=None, *, loader=load_predictor):
     app = FastAPI(title="StreamCast historical replay",version="1.0.0",lifespan=lifespan)
     app.state.predictor = None
     app.state.startup_error = PredictionError("not_ready","Application startup has not completed.")
+    dashboard_files = Path(__file__).with_name("dashboard")
+    app.mount("/dashboard-assets", StaticFiles(directory=dashboard_files), name="dashboard-assets")
+    boundary_cache = None
+
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard():
+        return FileResponse(dashboard_files / "index.html")
+
+    @app.get("/zone-boundaries", responses=ERRORS)
+    def zone_boundaries():
+        from streamcast.dashboard import load_boundaries
+        from streamcast.prediction import signature
+        nonlocal boundary_cache
+        predictor = current()
+        if boundary_cache is None:
+            boundary_cache = load_boundaries(path, predictor)
+        document, source, identity = boundary_cache
+        try:
+            if signature(source) != identity:
+                raise OSError("Boundary source changed")
+        except OSError as exc:
+            raise PredictionError("boundaries_unavailable", "Local boundaries changed or were removed; restart the service after restoring them.") from exc
+        return document
 
     def current():
         predictor = app.state.predictor

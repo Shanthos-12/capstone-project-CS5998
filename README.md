@@ -154,7 +154,7 @@ Frozen experiments are in `artifacts/q1-2025/experiments/<run_name>/`: native mo
 
 Training refuses to overwrite a frozen run. Evaluation refuses changed code/configuration/inputs/models and writes an access marker before opening test targets. Completed evaluation is idempotent and verifies saved outputs. A failed final-test attempt retains its marker and requires investigation rather than an automatic retry. A separately named later experiment records earlier test access; it must not be presented as an untouched test experiment. To reproduce on a fresh checkout, restore the recorded input and dependency identities, run Milestone 2, then the commands above. Check/acquisition timestamps and timing measurements can differ.
 
-Representative plots use the three busiest **training-selected** zones. Native gain/split importance describes associations. Short history, selected-zone scope, static boundary version, vendor observation quality and the assumption of timely prior-hour counts limit interpretation. Milestone 4 adds the prediction API below. Dashboard, Kafka and deep-learning work remain outside this implementation.
+Representative plots use the three busiest **training-selected** zones. Native gain/split importance describes associations. Short history, selected-zone scope, static boundary version, vendor observation quality and the assumption of timely prior-hour counts limit interpretation. Milestone 4 adds the prediction API below; Milestone 5 adds the interactive historical dashboard. Kafka and deep-learning work remain outside this implementation.
 
 ## Milestone 4: historical-replay API
 
@@ -277,3 +277,30 @@ requirements-eda.txt     Pinned optional plotting dependencies
 ```
 
 Empty `.gitkeep` files preserve data/artifact directory structure and contain no data or charts.
+
+## Milestone 5: interactive historical dashboard
+
+Run the existing service (no additional dependencies or frontend build):
+
+```bash
+MPLCONFIGDIR=artifacts/.matplotlib .venv/bin/python -m streamcast serve \
+  --config configs/q1-2025.toml --host 127.0.0.1 --port 8000
+```
+
+Open **http://127.0.0.1:8000/dashboard**. Choose a UTC date/hour and load a forecast. The interface shows the New York interval with EST/EDT labels, the corresponding UTC interval, the latest observation hour, all-zone expected pickups, a selectable choropleth, top-K hotspots and an expandable all-zone table. The zone dropdown and keyboard-operable map provide equivalent selection. The supported range comes from `/model`; the Q1 bundle supports January 8, 2025 at 05:00 UTC through April 1 at 03:00 UTC inclusive.
+
+The dashboard requests all-zone forecasts from `/predict`. It ranks those same unrounded results descending, then by ascending zone ID on ties; changing K does not issue another prediction. Displayed counts use at most one decimal place. The map colour scale runs from zero to the maximum for the displayed hour and therefore changes between forecasts. Zone geometry is joined by ID, never array position or name alone. There is no current-hour observation, accuracy claim, live feed, or repositioning recommendation in this view.
+
+`GET /zone-boundaries` reads only the configured local `modelling.boundary_file`. With the frozen spatial model it verifies the boundary SHA-256 against the model's verified adjacency, checks names and polygon validity, dissolves repeated records by zone ID, and returns only the supported zones. Geometry is cached after successful loading, with a file identity guard on subsequent calls. Missing/incompatible boundaries return 503 without affecting model readiness or the forecast table. Restore the expected source and restart after changing an already cached file. No input, tile, font, script or package is fetched externally by the dashboard.
+
+`GET /dashboard` and `/dashboard-assets/*` serve packaged HTML, CSS and JavaScript from the same origin as the API. Failed requests clear the previous forecast; changing date/hour also clears results until a new request succeeds. Reconnect retries service initialization in the browser; missing model artifacts still require restoring the files and restarting the server. The existing API remains a local historical replay service.
+
+Verification on November 25: **45 targeted Python tests passed**, including all existing API and real-artifact parity tests plus seven dashboard delivery/geometry tests. **Five JavaScript tests passed** for date boundaries, DST labels, unrounded ranking/ties, stale/incomplete responses, and geometry ID joins/holes. An offline wheel build included all four browser assets. Browser checks covered a real forecast, top-K changes, zone and keyboard map selection, an invalid warm-up hour, DST, and desktop/mobile layouts. Actual demo responses and screenshots are saved under ignored `artifacts/q1-2025/dashboard/`. The model and freeze checksums remain unchanged.
+
+```bash
+MPLCONFIGDIR=artifacts/.matplotlib .venv/bin/python -m pytest -q \
+  tests/test_dashboard.py tests/test_api.py tests/test_service_parity.py
+node tests/dashboard.test.mjs
+```
+
+Node is used only for the optional JavaScript tests; serving the dashboard requires only the existing Python environment and a modern browser. Kafka, annual data expansion, additional proposal analyses and hosted deployment remain separately scoped.

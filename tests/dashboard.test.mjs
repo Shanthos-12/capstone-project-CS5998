@@ -1,0 +1,11 @@
+// Explicitly synthetic browser-independent dashboard contract fixtures.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {forecastISO,rank,validateForecast,nyTime,mapPaths} from '../src/streamcast/dashboard/logic.mjs';
+const model={available_forecast_start:'2025-03-09T06:00:00Z',available_forecast_end_exclusive:'2025-03-09T09:00:00Z'};
+test('UTC hour boundaries and invalid dates',()=>{assert.equal(forecastISO('2025-03-09',6,model),'2025-03-09T06:00:00Z');for(const [d,h] of [['2025-03-09',5],['2025-03-09',9],['2025-02-30',6],['2025-03-09',6.5]])assert.throws(()=>forecastISO(d,h,model));});
+test('New York spring forward omits nonexistent 2am',()=>{assert.match(nyTime('2025-03-09T06:00:00Z'),/1:00 AM EST/);assert.match(nyTime('2025-03-09T07:00:00Z'),/3:00 AM EDT/);});
+test('Unrounded ranks, zero demand and stable ties',()=>{const rows=[{zone_id:3,predicted_pickups:0},{zone_id:2,predicted_pickups:2.01},{zone_id:1,predicted_pickups:2.01},{zone_id:4,predicted_pickups:2.02}];assert.deepEqual(rank(rows,3).map(r=>r.zone_id),[4,1,2]);assert.equal(rows[0].zone_id,3);});
+const zones=[{zone_id:1},{zone_id:2}];const response={forecast_start:'2025-03-09T07:00:00Z',forecast_end:'2025-03-09T08:00:00Z',latest_observation_hour_used:'2025-03-09T06:00:00Z',mode:'historical_replay',predictions:[{zone_id:1,predicted_pickups:0},{zone_id:2,predicted_pickups:2.5}]};
+test('Response rejects stale hours, missing/duplicate zones and invalid counts',()=>{assert.equal(validateForecast(response,zones,response.forecast_start),response);assert.throws(()=>validateForecast(response,zones,'2025-03-09T08:00:00Z'));for(const predictions of [[response.predictions[0]],[response.predictions[0],response.predictions[0]],[response.predictions[0],{zone_id:2,predicted_pickups:NaN}]])assert.throws(()=>validateForecast({...response,predictions},zones,response.forecast_start));});
+test('Map joins stable IDs and preserves polygon holes',()=>{const ring=[[0,0],[1,0],[1,1],[0,1],[0,0]];const map={type:'FeatureCollection',features:[1,2].map(zone_id=>({properties:{zone_id},geometry:{type:'Polygon',coordinates:[ring,ring]}}))};const paths=mapPaths(map,zones);assert.equal(paths.length,2);assert.equal(paths[0].d.split('M').length,3);assert.throws(()=>mapPaths({...map,features:[map.features[0]]},zones));});
