@@ -1,0 +1,73 @@
+# New experiment foundation only. No expanded-data or model run has been completed.
+[experiment]
+id = "year2025-v1"
+protected_configs = ["q1-2025.toml"]
+prior_test_exposure = "Q1 2025 test results have already been inspected; Q1 is development data."
+selection_metric = "validation_mae"
+max_candidate_fits = 12
+final_test_policy = "evaluate_once_after_validation_freeze"
+
+[project]
+name = "StreamCast"
+random_seed = 42
+
+[data]
+service = "yellow"
+months = ["2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12"]
+timezone = "America/New_York"
+timestamp_policy = "naive_local_new_york"
+nonexistent_time_policy = "reject"
+ambiguous_time_policy = "quarantine_hours"
+
+[sources]
+official_page = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+trip_url_template = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month}.parquet"
+zone_lookup_url = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+
+[storage]
+raw = "../data/raw"
+processed = "../data/processed/year2025-v1"
+reports = "../docs/reports/year2025-v1"
+artifacts = "../artifacts/year2025-v1"
+
+[zones]
+borough = "Manhattan"
+count = 20
+selection = "training_pickup_volume"
+selection_tie_break = "location_id_ascending"
+
+[splits]
+method = "chronological_boundaries"
+# Local midnight boundaries converted to UTC; all intervals are half-open.
+train_start_utc = "2025-01-01T05:00:00Z"
+validation_start_utc = "2025-09-01T04:00:00Z"
+test_start_utc = "2025-11-01T04:00:00Z"
+test_end_utc = "2026-01-01T05:00:00Z"
+
+[features]
+lags_hours = [1, 2, 24, 168]
+rolling_windows_hours = [3, 6, 24]
+rolling_shift_hours = 1
+missing_history_policy = "retain_nulls_then_require_complete_history"
+coverage_history_policy = "require_contiguous_lookback"
+
+[evaluation]
+top_k = 5
+ranking_tie_break = "location_id_ascending"
+metrics = ["mae", "rmse", "wape"]
+wape_zero_denominator = "undefined"
+
+# Freeze these choices before final test access. Reuse a frozen run for evaluation;
+# a new run name records a distinct experiment, including prior test history.
+[modelling]
+run_name = "year2025-v1"
+num_boost_round = 500
+early_stopping_rounds = 40
+learning_rate = 0.05
+num_leaves = 31
+min_data_in_leaf = 40
+num_threads = 2
+peak_hours = [16, 17, 18, 19]
+spatial = true
+boundary_file = "../data/raw/taxi_zones.geojson"
+boundary_url = "https://data.cityofnewyork.us/api/v3/views/8meu-9t5y/query.geojson?accessType=DOWNLOAD"

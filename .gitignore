@@ -13,9 +13,9 @@ dist/
 .env.*
 !.env.example
 .DS_Store
-# Local capstone notes, diagrams, generated manifests and agent instructions.
-# Keep these on disk; the online code branch excludes them.
-/docs/
+# Keep local notes private; track the curated technical checkpoint package.
+/docs/*
+!/docs/technical-checkpoint/
 /notebooks/
 /AGENTS.md
 /data/raw/*

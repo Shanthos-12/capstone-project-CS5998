@@ -1,0 +1,175 @@
+{
+  "verified_at_utc": "2026-11-25T14:47:30.488041+00:00",
+  "api_verification_transport": "FastAPI TestClient; separate live browser preview verified over localhost",
+  "geometry_zone_count": 20,
+  "source_sha256": "f8b1f3d5e015701a36eb54c5adfacffb9a49730f79527950b3d82fee3b9080f8",
+  "forecast": {
+    "forecast_start": "2025-03-19T12:00:00Z",
+    "forecast_end": "2025-03-19T13:00:00Z",
+    "timezone": "UTC",
+    "model_id": "q1-poisson-v2/lightgbm_spatial",
+    "mode": "historical_replay",
+    "latest_observation_hour_used": "2025-03-19T11:00:00Z",
+    "predictions": [
+      {
+        "zone_id": 48,
+        "zone_name": "Clinton East",
+        "predicted_pickups": 160.92750446505195
+      },
+      {
+        "zone_id": 68,
+        "zone_name": "East Chelsea",
+        "predicted_pickups": 132.20150058541861
+      },
+      {
+        "zone_id": 79,
+        "zone_name": "East Village",
+        "predicted_pickups": 105.9238238048826
+      },
+      {
+        "zone_id": 107,
+        "zone_name": "Gramercy",
+        "predicted_pickups": 133.83662777047067
+      },
+      {
+        "zone_id": 140,
+        "zone_name": "Lenox Hill East",
+        "predicted_pickups": 176.8365285150146
+      },
+      {
+        "zone_id": 141,
+        "zone_name": "Lenox Hill West",
+        "predicted_pickups": 179.17363725027315
+      },
+      {
+        "zone_id": 142,
+        "zone_name": "Lincoln Square East",
+        "predicted_pickups": 182.9110047946682
+      },
+      {
+        "zone_id": 161,
+        "zone_name": "Midtown Center",
+        "predicted_pickups": 157.77389819428973
+      },
+      {
+        "zone_id": 162,
+        "zone_name": "Midtown East",
+        "predicted_pickups": 207.65378714307684
+      },
+      {
+        "zone_id": 163,
+        "zone_name": "Midtown North",
+        "predicted_pickups": 121.7989114607432
+      },
+      {
+        "zone_id": 164,
+        "zone_name": "Midtown South",
+        "predicted_pickups": 97.05734613103964
+      },
+      {
+        "zone_id": 170,
+        "zone_name": "Murray Hill",
+        "predicted_pickups": 190.42751070655237
+      },
+      {
+        "zone_id": 186,
+        "zone_name": "Penn Station/Madison Sq West",
+        "predicted_pickups": 310.8774726394175
+      },
+      {
+        "zone_id": 230,
+        "zone_name": "Times Sq/Theatre District",
+        "predicted_pickups": 132.01660470255612
+      },
+      {
+        "zone_id": 234,
+        "zone_name": "Union Sq",
+        "predicted_pickups": 133.7578733436295
+      },
+      {
+        "zone_id": 236,
+        "zone_name": "Upper East Side North",
+        "predicted_pickups": 405.52474295337834
+      },
+      {
+        "zone_id": 237,
+        "zone_name": "Upper East Side South",
+        "predicted_pickups": 247.75722199320026
+      },
+      {
+        "zone_id": 238,
+        "zone_name": "Upper West Side North",
+        "predicted_pickups": 187.48457654459014
+      },
+      {
+        "zone_id": 239,
+        "zone_name": "Upper West Side South",
+        "predicted_pickups": 234.9139498922029
+      },
+      {
+        "zone_id": 249,
+        "zone_name": "West Village",
+        "predicted_pickups": 104.38055420781275
+      }
+    ]
+  },
+  "hotspots": {
+    "forecast_start": "2025-03-19T12:00:00Z",
+    "forecast_end": "2025-03-19T13:00:00Z",
+    "timezone": "UTC",
+    "model_id": "q1-poisson-v2/lightgbm_spatial",
+    "mode": "historical_replay",
+    "latest_observation_hour_used": "2025-03-19T11:00:00Z",
+    "k": 5,
+    "zone_universe_size": 20,
+    "hotspots": [
+      {
+        "zone_id": 236,
+        "zone_name": "Upper East Side North",
+        "predicted_pickups": 405.52474295337834,
+        "rank": 1
+      },
+      {
+        "zone_id": 186,
+        "zone_name": "Penn Station/Madison Sq West",
+        "predicted_pickups": 310.8774726394175,
+        "rank": 2
+      },
+      {
+        "zone_id": 237,
+        "zone_name": "Upper East Side South",
+        "predicted_pickups": 247.75722199320026,
+        "rank": 3
+      },
+      {
+        "zone_id": 239,
+        "zone_name": "Upper West Side South",
+        "predicted_pickups": 234.9139498922029,
+        "rank": 4
+      },
+      {
+        "zone_id": 162,
+        "zone_name": "Midtown East",
+        "predicted_pickups": 207.65378714307684,
+        "rank": 5
+      }
+    ]
+  },
+  "python_targeted_tests_passed": 45,
+  "javascript_tests_passed": 5,
+  "frozen_model_and_freeze_unchanged": true,
+  "browser_checks": [
+    "historical forecast",
+    "zone selection",
+    "top K changes",
+    "invalid hour clears old results",
+    "DST 3 AM EDT",
+    "keyboard map selection",
+    "desktop and mobile rendering",
+    "mobile no horizontal overflow"
+  ],
+  "screenshots": [
+    "desktop.png",
+    "mobile.png"
+  ]
+}

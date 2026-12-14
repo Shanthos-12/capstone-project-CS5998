@@ -29,7 +29,7 @@ def stamp_manifest(path: Path, url: str, kind: str) -> None:
     })
 
 
-def make_project(tmp_path, months=("2025-01",), events=None, skip_hour=None):
+def make_project(tmp_path, months=("2025-01",), events=None, skip_hour=None, ambiguous_policy="fail_month"):
     root = tmp_path
     raw = root / "data/raw"
     raw.mkdir(parents=True)
@@ -44,7 +44,7 @@ months = {json.dumps(list(months))}
 timezone = "America/New_York"
 timestamp_policy = "naive_local_new_york"
 nonexistent_time_policy = "reject"
-ambiguous_time_policy = "fail_month"
+ambiguous_time_policy = "{ambiguous_policy}"
 [sources]
 zone_lookup_url = "https://example.invalid/lookup.csv"
 trip_url_template = "https://example.invalid/yellow_tripdata_{{month}}.parquet"
@@ -58,7 +58,7 @@ count = 20
 selection = "training_pickup_volume"
 """)
     for month in months:
-        _, _, hours = month_hours(month, "America/New_York")
+        _, _, hours = month_hours(month, "America/New_York", ambiguous_policy)
         path = raw / f"yellow_tripdata_{month}.parquet"
         with duckdb.connect() as con:
             con.execute("""CREATE TABLE synthetic (
@@ -114,6 +114,7 @@ def test_month_grid_counts_duplicate_preservation_and_rejection_accounting(tmp_p
         "pickup_outside_month": 3, "pickup_nonexistent_local_time": 0,
         "pickup_zone_missing": 2, "pickup_zone_not_in_lookup": 3,
         "pickup_zone_nongeographic": 2, "pickup_outside_target_borough": 745,
+        "pickup_ambiguous_local_time": 0,
     }
     assert sum(month["reason_counts_overlapping"].values()) > month["excluded_rows"]
     assert all(month["checks"].values())

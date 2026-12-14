@@ -27,9 +27,12 @@ def main(argv: list[str] | None = None) -> int:
         ("eda", "Generate training-only charts, tables and report under ignored artifacts/eda."),
         ("features", "Generate leakage-safe elapsed-hour features and eligible split datasets."),
         ("coverage", "Audit local monthly sources, missing files and actual schema differences."),
+        ("init-experiment", "Save a new isolated experiment definition and local source inventory; no downloads or model runs."),
     ]:
         subcommand = commands.add_parser(command, help=help_text)
         subcommand.add_argument("--config", type=Path, default=Path("configs/pilot.toml"))
+    preservation = commands.add_parser("verify-checkpoint", help="Verify preserved checkpoint copies and original Q1/raw files.")
+    preservation.add_argument("--snapshot", type=Path, required=True)
     milestone = commands.add_parser("milestone2", help="Rebuild Q1 data preparation, features and training-only EDA without downloads.")
     milestone.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
     for command, help_text in [
@@ -46,12 +49,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "verify-checkpoint":
+            from streamcast.experiment_setup import verify_checkpoint
+            print(json.dumps(verify_checkpoint(args.snapshot), indent=2))
+            return 0
         if args.command == "show-config":
             with args.config.open("rb") as handle:
                 config = tomllib.load(handle)
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "init-experiment":
+            from streamcast.experiment_setup import initialize_experiment
+            report = initialize_experiment(args.config)
+            print(f"Experiment {report['experiment_id']}: {report['status']}; missing sources at definition: {len(report['missing_sources'])}")
+            print(f"Definition: {storage_path(args.config, config, 'artifacts') / 'experiment-definition.json'}")
+            return 0
         if args.command == "serve":
             if not 1 <= args.port <= 65535:
                 raise ValueError("port must be between 1 and 65535")

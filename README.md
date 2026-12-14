@@ -17,6 +17,19 @@ StreamCast forecasts hourly NYC Yellow Taxi pickups and ranks the five zones wit
 
 Real Q1 baseline, temporal/spatial LightGBM and final held-out experiments are complete. Models, predictions, metrics and diagnostics are saved locally. A FastAPI service now provides historical one-hour-ahead replay and hotspot ranking from the selected model.
 
+## Expanded experiment foundation
+
+`configs/year2025-v1.toml` defines a separate January–December 2025 experiment with fixed January–August / September–October / November–December train/validation/test boundaries. Its output paths cannot overlap the protected Q1 paths or raw sources. This is a defined experiment, **not a completed full-year run**; April–December inputs are currently missing locally.
+
+The new `quarantine_hours` policy retains both UTC folds of the repeated autumn local hour with explicitly unavailable counts, never zeros. Feature eligibility requires a known target and the complete preceding 168 hours. The original Q1 configuration retains `fail_month`. See the [Step 1–2 implementation handoff](docs/technical-checkpoint/Step_1_2_Experiment_Foundation.md) for contracts, evidence, limitations and checkpoint recovery commands.
+
+```bash
+.venv/bin/python -m streamcast init-experiment --config configs/year2025-v1.toml
+.venv/bin/python -m streamcast coverage --config configs/year2025-v1.toml
+```
+
+These commands do not download anything. Initialization is write-once; a changed configuration requires a new experiment ID and isolated output paths. Coverage exits with status 2 when required sources are missing. Do not rebuild or re-evaluate the frozen Q1 experiment with the changed implementation.
+
 ## Requirements and setup
 
 Python 3.12 or newer, plus `curl`, on Linux/macOS. File locks use POSIX `fcntl`. The reference environment uses Python 3.12.3. Run from the repository root:

@@ -26,4 +26,5 @@ where = ["src"]
 streamcast = ["dashboard/*.html", "dashboard/*.css", "dashboard/*.mjs"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = ["real_artifacts: optional local Q1 model/data verification; never downloads inputs"]
