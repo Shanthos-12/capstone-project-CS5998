@@ -1,5 +1,7 @@
 # Tests
 
+`test_expanded_eda.py` uses synthetic series to verify monthly exposure and partial-month handling, constant-series undefined correlations, isolates, elapsed H−1 alignment across a gap, correlation direction, held-out dataset denial, generated chart/manifest integrity and refusal to overwrite previous analysis. The EDA subset passed 14 cases on December 17, 2026.
+
 The December 2 experiment-foundation changes add synthetic tests in `test_experiment_setup.py` and `test_time_coverage_contract.py`: protected path/symlink isolation, write-once definitions, checkpoint corruption detection, fixed UTC boundaries, both autumn folds, nonzero-versus-unavailable count semantics, quarantine manifests, uninterrupted 168-hour history eligibility, and missing ordinary-hour rejection. Test discovery is limited to `tests/` so locally preserved checkpoint test files are not collected as a second suite. Expanded real-data processing is not asserted by these fixtures.
 
 Run `python -m pytest -q`. Unit/HTTP fixtures are explicitly synthetic; optional local real-artifact checks are marked separately. A local HTTP server tests repeatability without source contact, same-size corruption and changed-URL detection, preservation of unmanifested raw files, malformed/truncated/missing downloads and recovery. A synthetic Parquet fixture checks period boundaries, nulls, invalid and special zone IDs and timestamp anomalies without filtering. Configuration paths and invalid months are also checked.

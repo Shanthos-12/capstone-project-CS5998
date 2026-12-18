@@ -30,6 +30,16 @@ The new `quarantine_hours` policy retains both UTC folds of the repeated autumn 
 
 These commands do not download anything. Initialization is write-once; a changed configuration requires a new experiment ID and isolated output paths. Coverage exits with status 2 when required sources are missing. Do not rebuild or re-evaluate the frozen Q1 experiment with the changed implementation.
 
+December 17 update: all twelve source months have been verified and the annual preparation pipeline has completed. See the [Step 3 data and EDA handoff](docs/technical-checkpoint/Step_3_Expanded_Data_and_EDA.md) for counts, exclusions and training-only findings. The historical definition's missing-source inventory is retained as an acquisition-time record.
+
+Supplementary monthly and neighbouring-zone analysis is available with:
+
+```bash
+.venv/bin/python -m streamcast expanded-eda --config configs/year2025-v1.toml
+```
+
+It reads only the verified training dataset and local boundaries, writes `artifacts/year2025-v1/eda-expanded/`, and refuses to overwrite existing analysis. Monthly/hour-of-week comparisons and H−1 neighbour correlations include sample counts and limitations; they do not evaluate model accuracy. Saved reports can be opened without rerunning this command.
+
 ## Requirements and setup
 
 Python 3.12 or newer, plus `curl`, on Linux/macOS. File locks use POSIX `fcntl`. The reference environment uses Python 3.12.3. Run from the repository root:
