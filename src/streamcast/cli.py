@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
         ("preprocess", "Validate local pickups and build coverage-aware hourly Parquet datasets."),
         ("split", "Create chronological splits and select zones using training pickups only."),
         ("eda", "Generate training-only charts, tables and report under ignored artifacts/eda."),
+        ("validation-ablation", "Compare historical averages, holiday/trend and spatial candidates on validation only."),
         ("expanded-eda", "Write supplementary monthly and neighbouring-zone analysis from training data only."),
         ("features", "Generate leakage-safe elapsed-hour features and eligible split datasets."),
         ("coverage", "Audit local monthly sources, missing files and actual schema differences."),
@@ -60,6 +61,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "validation-ablation":
+            from streamcast.validation_ablation import run_validation_ablation
+            report = run_validation_ablation(args.config)
+            print(f"Selected by validation MAE: {report['selected_method']}; artifacts: {report['directory']}")
+            return 0
         if args.command == "expanded-eda":
             from streamcast.expanded_eda import run_expanded_eda
             report = run_expanded_eda(args.config)

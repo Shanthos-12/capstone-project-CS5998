@@ -40,6 +40,12 @@ Supplementary monthly and neighbouring-zone analysis is available with:
 
 It reads only the verified training dataset and local boundaries, writes `artifacts/year2025-v1/eda-expanded/`, and refuses to overwrite existing analysis. Monthly/hour-of-week comparisons and H−1 neighbour correlations include sample counts and limitations; they do not evaluate model accuracy. Saved reports can be opened without rerunning this command.
 
+## Validation feature comparison
+
+Step 4 compares the historical-average baseline and seven LightGBM feature variants on the same September–October validation rows. The separate `configs/year2025-ablation-v1.toml` references prepared annual data read-only. See the [Step 4 validation handoff](docs/technical-checkpoint/Step_4_Validation_Comparison.md) for results and feature definitions. The best validation MAE is 17.6547 for spatial plus holiday/trend features; final-test performance remains unassessed.
+
+Use `streamcast init-experiment --config configs/year2025-ablation-v1.toml` and then `streamcast validation-ablation --config configs/year2025-ablation-v1.toml` for a fresh setup. A recorded attempt cannot be overwritten or silently repeated. Local saved models, predictions and the validation freeze are under `artifacts/year2025-ablation-v1/validation-ablation/`. The legacy `evaluate` command and current serving loader do not support this new freeze; compatible final evaluation is Step 5 work.
+
 ## Requirements and setup
 
 Python 3.12 or newer, plus `curl`, on Linux/macOS. File locks use POSIX `fcntl`. The reference environment uses Python 3.12.3. Run from the repository root:

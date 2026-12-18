@@ -6,6 +6,8 @@ Implementation update, 2 December 2026: the Step 1–2 foundation is implemented
 
 Implementation update, 17 December 2026: Step 3 is complete. All twelve months are verified, annual preparation and training EDA have run, and monthly/neighbour analysis is saved. See the [Step 3 handoff](Step_3_Expanded_Data_and_EDA.md). Steps 4–7 remain planned; new model selection and final-test scoring have not run.
 
+Implementation update, 18 December 2026: Step 4 is complete; see the [validation comparison handoff](Step_4_Validation_Comparison.md). Seven candidate fits and four baselines were compared on common validation keys. The selected method and artifacts are frozen; Steps 5–7 remain planned.
+
 ## 1. Purpose and scope
 
 Build on the working checkpoint system to deliver the original proposal: an end-to-end system that forecasts observed taxi pickups for the next hour in selected zones and ranks predicted hotspots. Its primary engineering contribution is a reproducible data-to-forecast pipeline; time-series modelling provides the analytics component.

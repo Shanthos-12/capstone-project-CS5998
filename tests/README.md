@@ -25,3 +25,5 @@ Milestone 4 adds 55 cases (130 current total): 17 synthetic prediction/history/n
 The full suite passed 130 cases with no skips on November 22. ASGI/source-server cases need normal local event-loop/socket permissions; in the restricted execution sandbox the ASGI portal stalled, and the full suite passed outside it. All tests remain local-only.
 
 Milestone 5: `test_dashboard.py` adds seven synthetic geometry/delivery checks (multipart zones, checksum/name/coverage/geometry errors, static assets with unavailable model, and cached file removal). Run `node tests/dashboard.test.mjs` for five browser-independent synthetic contract tests: UTC coverage, DST, ranking, stale/invalid responses, and map joins/holes. Existing real model parity tests remain applicable. November 25 targeted result: 45 Python tests and five JavaScript tests passed.
+
+Step 4 adds synthetic historical-average, holiday/timezone, signed trend, target-independence, candidate budget, held-out denial, common-row and saved-model-parity checks in `test_forecast_candidates.py` and `test_validation_ablation.py`. The combined metric/feature/spatial/modelling subset passed 37 tests on December 18, 2026.
