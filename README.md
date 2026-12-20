@@ -19,7 +19,7 @@ Real Q1 baseline, temporal/spatial LightGBM and final held-out experiments are c
 
 ## Expanded experiment foundation
 
-`configs/year2025-v1.toml` defines a separate January–December 2025 experiment with fixed January–August / September–October / November–December train/validation/test boundaries. Its output paths cannot overlap the protected Q1 paths or raw sources. This is a defined experiment, **not a completed full-year run**; April–December inputs are currently missing locally.
+`configs/year2025-v1.toml` defines a separate January–December 2025 experiment with fixed January–August / September–October / November–December train/validation/test boundaries. Its output paths cannot overlap the protected Q1 paths or raw sources. All twelve months have been verified and the annual preparation run is complete. The original experiment-definition inventory retains its earlier missing-source state as provenance.
 
 The new `quarantine_hours` policy retains both UTC folds of the repeated autumn local hour with explicitly unavailable counts, never zeros. Feature eligibility requires a known target and the complete preceding 168 hours. The original Q1 configuration retains `fail_month`. See the [Step 1–2 implementation handoff](docs/technical-checkpoint/Step_1_2_Experiment_Foundation.md) for contracts, evidence, limitations and checkpoint recovery commands.
 
@@ -42,9 +42,30 @@ It reads only the verified training dataset and local boundaries, writes `artifa
 
 ## Validation feature comparison
 
-Step 4 compares the historical-average baseline and seven LightGBM feature variants on the same September–October validation rows. The separate `configs/year2025-ablation-v1.toml` references prepared annual data read-only. See the [Step 4 validation handoff](docs/technical-checkpoint/Step_4_Validation_Comparison.md) for results and feature definitions. The best validation MAE is 17.6547 for spatial plus holiday/trend features; final-test performance remains unassessed.
+Step 4 compares the historical-average baseline and seven LightGBM feature variants on the same September–October validation rows. The separate `configs/year2025-ablation-v1.toml` references prepared annual data read-only. See the [Step 4 validation handoff](docs/technical-checkpoint/Step_4_Validation_Comparison.md) for results and feature definitions. The best validation MAE is 17.6547 for spatial plus holiday/trend features; the subsequent final assessment is recorded below.
 
-Use `streamcast init-experiment --config configs/year2025-ablation-v1.toml` and then `streamcast validation-ablation --config configs/year2025-ablation-v1.toml` for a fresh setup. A recorded attempt cannot be overwritten or silently repeated. Local saved models, predictions and the validation freeze are under `artifacts/year2025-ablation-v1/validation-ablation/`. The legacy `evaluate` command and current serving loader do not support this new freeze; compatible final evaluation is Step 5 work.
+Use `streamcast init-experiment --config configs/year2025-ablation-v1.toml` and then `streamcast validation-ablation --config configs/year2025-ablation-v1.toml` for a fresh setup. A recorded attempt cannot be overwritten or silently repeated. Local saved models, predictions and the validation freeze are under `artifacts/year2025-ablation-v1/validation-ablation/`. The legacy `evaluate` command does not support this freeze. Annual serving and preserved-runtime assessment commands are described below.
+
+## Frozen-model final assessment
+
+Step 5 final assessment is complete. The validation-selected annual model has November–December test MAE **19.4335** and WAPE **12.40%** across 25,900 eligible zone/hour rows. Spatial-only scored slightly better (MAE 19.3699); the original model selection is retained. See the [final assessment handoff](docs/technical-checkpoint/Step_5_Frozen_Model_Assessment.md) for coverage exclusions, error analysis and limitations.
+
+```bash
+PYTHONPATH=artifacts/year2025-ablation-v1/step5-runtime .venv/bin/python -m streamcast evaluate-ablation --config configs/year2025-ablation-v1.toml --verify-only
+PYTHONPATH=artifacts/year2025-ablation-v1/step5-runtime .venv/bin/python -m streamcast evaluate-ablation --config configs/year2025-ablation-v1.toml
+```
+
+The first command verifies validation parity without accessing test observations. The second assesses once, with an exclusive first-access record, then reuses verified saved results on later calls. Failed attempts remain exposed and require explicit investigation. The evaluator checks all frozen computational modules and dependencies; only CLI dispatch and the separately recorded evaluator are compatibility additions. Final results are in `artifacts/year2025-ablation-v1/final-test/`. The test period is now exposed; model changes require a new evaluation plan. The exact Step 5 runtime was preserved locally before serving additions; its strict checks remain intact.
+
+## Annual dashboard
+
+```bash
+.venv/bin/python -m streamcast serve --config configs/year2025-ablation-v1.toml --port 8765
+```
+
+Open [the local dashboard](http://127.0.0.1:8765/dashboard). The annual configuration is now the default for serving. Forecasts cover September–December after the training cutoff, with DST/history gaps explicitly unavailable. The three views provide next-hour map/rankings with prior history and hourly replay, historical demand across 2025, and saved final-test comparisons with actual-versus-predicted charts. The latter reads saved results without refitting or scoring again. Explicit Q1 serving remains supported.
+
+See the [Step 6 integration handoff](docs/technical-checkpoint/Step_6_Annual_Dashboard_Integration.md) for API requests, a demo walkthrough, runtime preservation and verification evidence. Replay here advances prepared hourly observations; the separate raw-trip replay runner remains planned.
 
 ## Requirements and setup
 

@@ -14,7 +14,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.exceptions import HTTPException
 
-from streamcast.prediction import PredictionError, load_predictor
+from streamcast.prediction import PredictionError
+from streamcast.annual_prediction import load_dashboard_predictor
 
 
 class StrictSchema(BaseModel):
@@ -127,13 +128,25 @@ class ModelResponse(StrictSchema):
     available_forecast_end_exclusive: datetime
     supported_zone_count: int
     prediction_policy: str
+    unavailable_forecast_intervals: list[dict] = Field(default_factory=list)
+    history_end_exclusive: datetime | None = None
+    experiment_id: str | None = None
+
+
+class HistoryRequest(ForecastTime):
+    zone_id: ZoneId
+    hours: Annotated[int, Field(strict=True,ge=1,le=744)] = 72
+
+
+class EvaluationSeriesRequest(HistoryRequest):
+    hours: Annotated[int, Field(strict=True,ge=1,le=168)] = 72
 
 
 ERRORS = {status:{"model":ErrorResponse} for status in [409,422,503]}
 
 
-def create_app(config_path=None, *, loader=load_predictor):
-    path = Path(config_path or os.environ.get("STREAMCAST_CONFIG","configs/q1-2025.toml"))
+def create_app(config_path=None, *, loader=load_dashboard_predictor):
+    path = Path(config_path or os.environ.get("STREAMCAST_CONFIG","configs/year2025-ablation-v1.toml"))
 
     @asynccontextmanager
     async def lifespan(app):
@@ -224,6 +237,27 @@ def create_app(config_path=None, *, loader=load_predictor):
     @app.post("/hotspots",response_model=HotspotsResponse,responses=ERRORS)
     def hotspots(request: HotspotsRequest):
         return current().hotspots(request.forecast_hour,request.k)
+
+    @app.post("/history", responses=ERRORS)
+    def history(request: HistoryRequest):
+        predictor = current()
+        if not hasattr(predictor, 'historical'):
+            raise PredictionError('history_view_unavailable','This view requires the annual serving bundle.',409)
+        return predictor.historical(request.forecast_hour,request.zone_id,request.hours)
+
+    @app.get("/evaluation", responses=ERRORS)
+    def evaluation():
+        predictor = current()
+        if not hasattr(predictor, 'evaluation'):
+            raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
+        return predictor.evaluation.summary()
+
+    @app.post("/evaluation/series", responses=ERRORS)
+    def evaluation_series(request: EvaluationSeriesRequest):
+        predictor = current()
+        if not hasattr(predictor, 'evaluation'):
+            raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
+        return predictor.evaluation.series(request.forecast_hour,request.zone_id,request.hours,predictor.zones)
 
     return app
 

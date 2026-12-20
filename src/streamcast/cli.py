@@ -35,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--config", type=Path, default=Path("configs/pilot.toml"))
     preservation = commands.add_parser("verify-checkpoint", help="Verify preserved checkpoint copies and original Q1/raw files.")
     preservation.add_argument("--snapshot", type=Path, required=True)
+    assessment = commands.add_parser("evaluate-ablation", help="Assess the frozen validation-ablation run once on final test; reuse verified saved results.")
+    assessment.add_argument("--config", type=Path, default=Path("configs/year2025-ablation-v1.toml"))
+    assessment.add_argument("--verify-only", action="store_true", help="Verify frozen runtime and validation parity without opening test observations.")
     milestone = commands.add_parser("milestone2", help="Rebuild Q1 data preparation, features and training-only EDA without downloads.")
     milestone.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
     for command, help_text in [
@@ -45,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         model_command = commands.add_parser(command, help=help_text)
         model_command.add_argument("--config", type=Path, default=Path("configs/q1-2025.toml"))
     serve = commands.add_parser("serve",help="Serve historical one-hour-ahead predictions with the frozen selected model.")
-    serve.add_argument("--config",type=Path,default=Path("configs/q1-2025.toml"))
+    serve.add_argument("--config",type=Path,default=Path("configs/year2025-ablation-v1.toml"))
     serve.add_argument("--host",default="127.0.0.1")
     serve.add_argument("--port",type=int,default=8000)
     args = parser.parse_args(argv)
@@ -61,6 +64,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "evaluate-ablation":
+            from streamcast.ablation_evaluation import evaluate_ablation
+            report = evaluate_ablation(args.config, verify_only=args.verify_only)
+            if "metrics" not in report:
+                print(json.dumps(report, indent=2))
+            else:
+                name = report['selected_method']
+                metrics = report['metrics'][name]['overall']
+                print(f"Frozen selected method: {name}; test MAE={metrics['mae']:.4f}; RMSE={metrics['rmse']:.4f}; WAPE fraction={metrics['wape']}")
+                print(f"Reused saved results: {report['reused_saved_results']}")
+                print(f"Report: {storage_path(args.config, config, 'artifacts') / 'final-test' / 'report.md'}")
+            return 0
         if args.command == "validation-ablation":
             from streamcast.validation_ablation import run_validation_ablation
             report = run_validation_ablation(args.config)

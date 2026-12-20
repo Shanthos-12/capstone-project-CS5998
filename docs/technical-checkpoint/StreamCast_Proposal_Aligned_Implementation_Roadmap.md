@@ -8,6 +8,10 @@ Implementation update, 17 December 2026: Step 3 is complete. All twelve months a
 
 Implementation update, 18 December 2026: Step 4 is complete; see the [validation comparison handoff](Step_4_Validation_Comparison.md). Seven candidate fits and four baselines were compared on common validation keys. The selected method and artifacts are frozen; Steps 5–7 remain planned.
 
+Implementation update, 19 December 2026: Step 5 is complete; see the [frozen-model final assessment](Step_5_Frozen_Model_Assessment.md). The preselected method was assessed on November–December; test results and exclusions are saved without changing model selection. Steps 6–7 remain planned.
+
+Implementation update, 19 December 2026: the annual-serving and dashboard portion of Step 6 is implemented, with historical context, hourly replay and saved-evaluation views. See the [Step 6 integration handoff](Step_6_Annual_Dashboard_Integration.md). The separate raw-trip event replay runner/checkpoint remains planned; Step 7 remains planned.
+
 ## 1. Purpose and scope
 
 Build on the working checkpoint system to deliver the original proposal: an end-to-end system that forecasts observed taxi pickups for the next hour in selected zones and ranks predicted hotspots. Its primary engineering contribution is a reproducible data-to-forecast pipeline; time-series modelling provides the analytics component.

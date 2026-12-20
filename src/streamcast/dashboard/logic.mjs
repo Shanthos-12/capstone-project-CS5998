@@ -7,6 +7,8 @@ export function forecastISO(date, hour, model) {
       time < Date.parse(model.available_forecast_start) || time >= Date.parse(model.available_forecast_end_exclusive)) {
     throw new Error('Choose a whole UTC hour inside the available forecast range.');
   }
+  const gap=model.unavailable_forecast_intervals?.find(g=>time>=Date.parse(g.start)&&time<Date.parse(g.end));
+  if(gap)throw new Error(`Forecast unavailable during the DST/history gap. Available again at ${gap.end}.`);
   return value;
 }
 export function rank(rows, k) {

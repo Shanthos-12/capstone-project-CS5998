@@ -2,6 +2,8 @@
 
 Completed 18 December 2026. Experiment: `configs/year2025-ablation-v1.toml`.
 
+Update, 19 December 2026: the separate `evaluate-ablation` command now supports this freeze and final assessment has completed. See the [Step 5 handoff](Step_5_Frozen_Model_Assessment.md). The results below remain the original validation evidence.
+
 The new run reuses the verified annual preparation read-only and writes to isolated `artifacts/year2025-ablation-v1/`. Q1 and annual preparation remain preserved. It opens only full training/validation data and their eligible features; test and shared observations are not opened or hashed.
 
 ## Methods and constraints
