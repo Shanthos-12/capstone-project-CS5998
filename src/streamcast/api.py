@@ -101,6 +101,9 @@ class ForecastEnvelope(StrictSchema):
     model_id: str
     mode: Literal["historical_replay"]
     latest_observation_hour_used: datetime
+    replay_run_id: str | None = None
+    simulation_clock: datetime | None = None
+    replay_revision: int | None = None
 
 
 class PredictResponse(ForecastEnvelope):
@@ -131,6 +134,7 @@ class ModelResponse(StrictSchema):
     unavailable_forecast_intervals: list[dict] = Field(default_factory=list)
     history_end_exclusive: datetime | None = None
     experiment_id: str | None = None
+    replay: dict | None = None
 
 
 class HistoryRequest(ForecastTime):
@@ -142,28 +146,46 @@ class EvaluationSeriesRequest(HistoryRequest):
     hours: Annotated[int, Field(strict=True,ge=1,le=168)] = 72
 
 
+class ReplaySnapshotRequest(StrictSchema):
+    zone_id: ZoneId | None = None
+    hours: Annotated[int,Field(strict=True,ge=1,le=744)] = 72
+    k: Annotated[int,Field(strict=True,ge=1)] | None = None
+
+
+class ReplayAdvanceRequest(StrictSchema):
+    expected_revision: Annotated[int,Field(strict=True,ge=0)]
+    max_batches: Annotated[int,Field(strict=True,ge=1,le=10)] = 1
+
+
 ERRORS = {status:{"model":ErrorResponse} for status in [409,422,503]}
 
 
-def create_app(config_path=None, *, loader=load_dashboard_predictor):
+def create_app(config_path=None, *, loader=load_dashboard_predictor,replay_run=None,replay_loader=None):
     path = Path(config_path or os.environ.get("STREAMCAST_CONFIG","configs/year2025-ablation-v1.toml"))
 
     @asynccontextmanager
     async def lifespan(app):
         app.state.predictor = None
         app.state.startup_error = None
+        app.state.replay = None
         try:
             app.state.predictor = loader(path)
+            if replay_run is not None:
+                from streamcast.replay_service import load_replay_service
+                app.state.replay = (replay_loader or load_replay_service)(path,replay_run,app.state.predictor)
         except PredictionError as exc:
             app.state.startup_error = exc
         except Exception:
             logging.getLogger(__name__).exception("Unexpected service initialization failure")
             app.state.startup_error = PredictionError("initialization_failed","Prediction initialization failed; inspect the server logs.")
+        if app.state.startup_error is not None:app.state.predictor=None
         yield
         app.state.predictor = None
+        app.state.replay = None
 
     app = FastAPI(title="StreamCast historical replay",version="1.0.0",lifespan=lifespan)
     app.state.predictor = None
+    app.state.replay = None
     app.state.startup_error = PredictionError("not_ready","Application startup has not completed.")
     dashboard_files = Path(__file__).with_name("dashboard")
     app.mount("/dashboard-assets", StaticFiles(directory=dashboard_files), name="dashboard-assets")
@@ -194,7 +216,14 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor):
         if predictor is None:
             raise app.state.startup_error or PredictionError("not_ready","Prediction is not ready.")
         predictor.ready()
+        if app.state.replay is not None:app.state.replay.ready()
         return predictor
+
+    def replay_current():
+        current()
+        if app.state.replay is None:
+            raise PredictionError('replay_not_attached','Start the service with --replay-run to use trip event replay.',409)
+        return app.state.replay
 
     @app.exception_handler(PredictionError)
     async def prediction_error(request: Request, exc: PredictionError):
@@ -228,19 +257,28 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor):
 
     @app.get("/model",response_model=ModelResponse,responses=ERRORS)
     def model():
-        return current().metadata()
+        meta=current().metadata()
+        if app.state.replay is not None:
+            state=app.state.replay.snapshot()
+            meta.update(available_forecast_start=state['start'],available_forecast_end_exclusive=state['end'],
+                        history_end_exclusive=state['clock'],replay={k:state[k] for k in ['run_id','clock','status','start','end']})
+        return meta
 
-    @app.post("/predict",response_model=PredictResponse,responses=ERRORS)
+    @app.post("/predict",response_model=PredictResponse,response_model_exclude_none=True,responses=ERRORS)
     def predict(request: PredictRequest):
-        return current().predict(request.forecast_hour,request.zone_ids)
+        predictor=current()
+        return (app.state.replay or predictor).predict(request.forecast_hour,request.zone_ids)
 
-    @app.post("/hotspots",response_model=HotspotsResponse,responses=ERRORS)
+    @app.post("/hotspots",response_model=HotspotsResponse,response_model_exclude_none=True,responses=ERRORS)
     def hotspots(request: HotspotsRequest):
-        return current().hotspots(request.forecast_hour,request.k)
+        predictor=current()
+        return (app.state.replay or predictor).hotspots(request.forecast_hour,request.k)
 
     @app.post("/history", responses=ERRORS)
     def history(request: HistoryRequest):
         predictor = current()
+        if app.state.replay is not None:
+            return app.state.replay.historical(request.forecast_hour,request.zone_id,request.hours)
         if not hasattr(predictor, 'historical'):
             raise PredictionError('history_view_unavailable','This view requires the annual serving bundle.',409)
         return predictor.historical(request.forecast_hour,request.zone_id,request.hours)
@@ -248,6 +286,8 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor):
     @app.get("/evaluation", responses=ERRORS)
     def evaluation():
         predictor = current()
+        if app.state.replay is not None:
+            raise PredictionError('replay_view_unavailable','Saved final evaluation belongs to historical exploration mode; replay shows only committed observations.',409)
         if not hasattr(predictor, 'evaluation'):
             raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
         return predictor.evaluation.summary()
@@ -255,9 +295,23 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor):
     @app.post("/evaluation/series", responses=ERRORS)
     def evaluation_series(request: EvaluationSeriesRequest):
         predictor = current()
+        if app.state.replay is not None:
+            raise PredictionError('replay_view_unavailable','Saved final evaluation is separate from the active replay clock.',409)
         if not hasattr(predictor, 'evaluation'):
             raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
         return predictor.evaluation.series(request.forecast_hour,request.zone_id,request.hours,predictor.zones)
+
+    @app.get('/replay',responses=ERRORS)
+    def replay_state():
+        return replay_current().snapshot()
+
+    @app.post('/replay/snapshot',responses=ERRORS)
+    def replay_snapshot(request: ReplaySnapshotRequest):
+        return replay_current().snapshot(request.zone_id,request.hours,request.k)
+
+    @app.post('/replay/advance',responses=ERRORS)
+    def replay_advance(request: ReplayAdvanceRequest):
+        return replay_current().advance(request.expected_revision,request.max_batches)
 
     return app
 

@@ -65,7 +65,30 @@ The first command verifies validation parity without accessing test observations
 
 Open [the local dashboard](http://127.0.0.1:8765/dashboard). The annual configuration is now the default for serving. Forecasts cover September–December after the training cutoff, with DST/history gaps explicitly unavailable. The three views provide next-hour map/rankings with prior history and hourly replay, historical demand across 2025, and saved final-test comparisons with actual-versus-predicted charts. The latter reads saved results without refitting or scoring again. Explicit Q1 serving remains supported.
 
-See the [Step 6 integration handoff](docs/technical-checkpoint/Step_6_Annual_Dashboard_Integration.md) for API requests, a demo walkthrough, runtime preservation and verification evidence. Replay here advances prepared hourly observations; the separate raw-trip replay runner remains planned.
+The dashboard supports two modes. Normal serving provides historical exploration using prepared hourly observations. **Attached trip replay** connects the runner, API and map to one run's saved forecasts and committed simulation clock. See the [integrated Step 6 walkthrough and acceptance evidence](docs/technical-checkpoint/Step_6_Replay_API_Dashboard.md); the [annual dashboard handoff](docs/technical-checkpoint/Step_6_Annual_Dashboard_Integration.md) documents the exploration views.
+
+## Local trip event replay
+
+Replay existing verified raw files with bounded batches, atomic SQLite checkpoints and per-zone reconciliation against offline counts. The frozen annual model forecasts H before consuming H's events; later forecasts use completed replay publications. No downloads, training or new model evaluation run.
+
+```bash
+.venv/bin/python -m streamcast replay-trips \
+  --config configs/year2025-ablation-v1.toml \
+  --start 2025-12-01T12:00:00Z --end 2025-12-01T14:00:00Z \
+  --run-name my-replay-v2 --batch-size 500 --max-batches 2
+```
+
+This pauses after two newly committed batches. Resume with identical arguments and omit `--max-batches 2`. Outputs are under ignored `artifacts/year2025-ablation-v1/trip-replay/my-replay-v2/`: `state.sqlite3` is restart authority; `report.json` contains forecasts, progress and completed-hour comparisons. Changing inputs, implementation, configuration, interval or batch size requires a new run name. Identical raw rows remain separate events.
+
+Attach the API/dashboard to that same run:
+
+```bash
+.venv/bin/python -m streamcast serve --config configs/year2025-ablation-v1.toml --replay-run my-replay-v2 --port 8767
+```
+
+Open [the attached replay dashboard](http://127.0.0.1:8767/dashboard). **Process next batch** ingests trips; only reconciled publication advances the server clock and saves the next forecast. Date/hour selection is locked to the run. Use `--prepare-only` instead of `--max-batches 2` when creating a new run to begin with zero target-hour events. Restart the server with the same `--replay-run` to restore progress and saved forecasts.
+
+The verified December sample processed **5,409 events in 12 batches** across two hours; all **40 zone-hour counts** matched offline data. The integrated browser/API run matched the preserved uninterrupted counts and forecasts, and an actual server restart restored an identical snapshot. The targeted suite passed 100 Python tests and 10 JavaScript checks. See the [trip replay handoff](docs/technical-checkpoint/Step_6_Trip_Event_Replay.md) for event/coverage policies and the [integrated acceptance record](docs/technical-checkpoint/Step_6_Replay_API_Dashboard.md) for the shared-clock architecture, API and browser evidence. This is local historical replay; Kafka and throughput benchmarks remain outside this increment.
 
 ## Requirements and setup
 

@@ -8,6 +8,14 @@ function choices(id,items){$(id).replaceChildren(...items.map(([value,label])=>{
 function setTime(prefix,value){const d=new Date(value);$(prefix+'-date').value=d.toISOString().slice(0,10);$(prefix+'-hour').value=d.getUTCHours();}
 export function clearContext(){++contextSequence;$('forecast-history-chart').replaceChildren();text('forecast-history-status','');text('previous-outcome','');}
 export function rememberForecast(value){previous=value;}
+export function showReplayContext(state){
+  ++contextSequence;
+  const points=validateHistory(state.history,state.history.zone_id,state.forecast.forecast_start);
+  renderSeries($('forecast-history-chart'),points,['observed_pickups']);
+  text('forecast-history-status',`${zones.find(z=>z.zone_id===state.history.zone_id).zone_name} · history strictly before ${state.forecast.forecast_start} · published replay observations follow the shared clock.`);
+  const last=state.last_completed;
+  text('previous-outcome',last?`Completed hour ${last.hour}: ${number.format(last.predicted_pickups)} forecast / ${number.format(last.observed_pickups)} observed pickups for this zone. All zone counts match the offline reference.`:'No replay hour has completed. Target-hour actual counts remain hidden.');
+}
 export async function showContext(value,isCurrent=()=>true){
   if(!model||model.feature_schema_version!=='annual-forecast-v1')return;
   const token=++contextSequence,zone=Number($('zone').value);$('forecast-history-chart').replaceChildren();text('forecast-history-status','Loading only completed observations before the forecast…');text('previous-outcome','');
@@ -25,6 +33,11 @@ export async function setupAnnual(meta,zoneList,fetchJSON){
   const annual=model.feature_schema_version==='annual-forecast-v1';$('forecast-history-panel').hidden=!annual;
   for(const button of document.querySelectorAll('[data-view]'))if(button.dataset.view!=='forecast-view')button.disabled=!annual;
   if(!annual){text('evaluation-status','Saved annual evaluation requires the annual configuration.');return;}
+  if(model.replay){
+    for(const button of document.querySelectorAll('[data-view]'))if(button.dataset.view!=='forecast-view')button.disabled=true;
+    text('replay-note','This map follows the attached trip replay run. Date selection is locked to its committed simulation clock.');
+    return;
+  }
   for(const prefix of ['history','evaluation']){
     choices(prefix+'-zone',zones.map(z=>[z.zone_id,z.zone_name]));choices(prefix+'-hour',Array.from({length:24},(_,h)=>[h,String(h).padStart(2,'0')+':00']));
   }

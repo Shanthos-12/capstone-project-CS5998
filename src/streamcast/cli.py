@@ -51,6 +51,15 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--config",type=Path,default=Path("configs/year2025-ablation-v1.toml"))
     serve.add_argument("--host",default="127.0.0.1")
     serve.add_argument("--port",type=int,default=8000)
+    serve.add_argument("--replay-run", help="Serve a prepared trip replay run using its committed simulation clock.")
+    replay = commands.add_parser("replay-trips", help="Replay local raw trips in restartable batches and reconcile completed hours with offline data.")
+    replay.add_argument("--config", type=Path, default=Path("configs/year2025-ablation-v1.toml"))
+    replay.add_argument("--start", required=True, help="Inclusive hour-aligned UTC timestamp.")
+    replay.add_argument("--end", required=True, help="Exclusive hour-aligned UTC timestamp; at most 744 elapsed hours.")
+    replay.add_argument("--run-name", required=True, help="Isolated run name; reuse identical arguments to resume.")
+    replay.add_argument("--batch-size", type=int, default=1000)
+    replay.add_argument("--max-batches", type=int, help="Pause after this many newly committed batches, for restart demonstrations.")
+    replay.add_argument("--prepare-only", action="store_true", help="Initialize the run and save its first forecast without consuming target-hour events.")
     args = parser.parse_args(argv)
 
     try:
@@ -64,6 +73,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(config, indent=2))
             return 0
         config = load_config(args.config)
+        if args.command == "replay-trips":
+            import sqlite3
+            from streamcast.prediction import PredictionError
+            from streamcast.trip_replay import TripReplay
+            try:
+                runner = TripReplay(args.config, args.start, args.end, args.run_name, args.batch_size)
+                report = runner.run(args.max_batches,prepare_only=True) if args.prepare_only else runner.run(args.max_batches)
+            except (PredictionError, sqlite3.Error) as exc:
+                raise ValueError(f"Replay stopped; committed progress is retained: {exc}") from exc
+            print(f"Replay {report['status']}: {report['events_committed']:,} events; {report['batches_committed']} batches; {report['hours_completed']} reconciled hours; {report['pending_events']} pending events.")
+            print(f"Report and restart database: {report['run_directory']}")
+            return 0
         if args.command == "evaluate-ablation":
             from streamcast.ablation_evaluation import evaluate_ablation
             report = evaluate_ablation(args.config, verify_only=args.verify_only)
@@ -100,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
                 from streamcast.api import create_app
             except ImportError as exc:
                 raise ValueError("API dependencies are missing; install requirements-api.txt explicitly into .venv") from exc
-            uvicorn.run(create_app(args.config),host=args.host,port=args.port)
+            uvicorn.run(create_app(args.config,replay_run=args.replay_run),host=args.host,port=args.port)
             return 0
         if args.command in {"baselines", "train", "evaluate"}:
             from streamcast.modelling import train_experiment, evaluate_experiment, validation_baselines

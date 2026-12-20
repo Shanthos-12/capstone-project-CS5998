@@ -1,6 +1,8 @@
 # StreamCast Step 6: annual serving and dashboard integration
 
-Implemented 19 December 2026. This delivery completes annual-model serving, historical context and saved-evaluation views. Replay advances completed hourly observations. The roadmap's separate bounded raw-trip event replay runner and consumer checkpoint remain planned; they are not represented as implemented here.
+Original delivery, 19 December 2026: annual-model serving, historical context and saved-evaluation views were implemented using prepared hourly observations. The initial 20 December [trip event replay runner](Step_6_Trip_Event_Replay.md) added a separate transactional consumer. At that point the dashboard did not yet read the runner's SQLite state.
+
+**Subsequent update, 20 December 2026: Step 6 is complete for controlled local replay.** `serve --replay-run` now connects the runner's committed observations, saved forecasts and clock through the API to the dashboard. The [integrated handoff](Step_6_Replay_API_Dashboard.md) records the full browser/API path, real count agreement and actual server restart. The exploration behavior below remains available when serving without an attached run.
 
 ## Run the annual dashboard
 
@@ -89,4 +91,4 @@ This was verified to return `Reused saved results: True`. The validation freeze,
 - Q1 checkpoint verification passed all 311 comparisons. The preserved Step 5 runtime verified saved-result reuse. No models or scores were recomputed.
 - Local screenshots and `verification.json` are under `artifacts/year2025-ablation-v1/dashboard/`. Curated screenshots are included with this document; data/models/logs remain excluded from Git.
 
-Historical replay forecasts the next hour relative to the selected simulation clock. Current-day forecasting requires timely recent observations, which monthly historical TLC releases do not supply. Pickups remain a demand proxy; the dashboard does not measure unmet requests or optimize vehicle repositioning. Raw-trip event replay, Kafka and operational performance benchmarks are not completed by this dashboard integration.
+Historical replay forecasts the next hour relative to the selected simulation clock. Current-day forecasting requires timely recent observations, which monthly historical TLC releases do not supply. Pickups remain a demand proxy; the dashboard does not measure unmet requests or optimize vehicle repositioning. Raw-trip event replay is available through the CLI and the subsequent attached API/dashboard mode documented in the [integrated handoff](Step_6_Replay_API_Dashboard.md). Kafka and operational performance benchmarks remain outside this delivery.
