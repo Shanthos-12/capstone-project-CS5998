@@ -1,0 +1,33 @@
+# Step 7A protocol. Measurements are performance evidence, never model selection.
+[benchmark]
+source_config = "year2025-v1.toml"
+serving_config = "year2025-ablation-v1.toml"
+output_root = "../artifacts/benchmarks"
+# Prefixes of the source's sorted confirmed months; expand in a new protocol/run.
+month_counts = [1]
+repetitions = 3
+stage_timeout_seconds = 1800
+
+[split]
+# Benchmark-only preparation cohorts; not the frozen annual assessment split.
+method = "chronological_whole_hours"
+rounding = "cumulative_floor"
+train_fraction = 0.70
+validation_fraction = 0.15
+test_fraction = 0.15
+
+[replay]
+start = "2025-12-01T12:00:00Z"
+end = "2025-12-01T14:00:00Z"
+batch_size = 500
+
+[api]
+enabled = true
+warmup_requests = 2
+requests_per_condition = 30
+concurrency = [1, 4]
+startup_timeout_seconds = 60
+request_timeout_seconds = 30
+# Local dashboard interaction: aim for a response within half a second.
+# Assessed for warmed requests at concurrency 1; failure does not invalidate data.
+warm_p95_target_ms = 500

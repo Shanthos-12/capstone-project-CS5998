@@ -90,6 +90,18 @@ Open [the attached replay dashboard](http://127.0.0.1:8767/dashboard). **Process
 
 The verified December sample processed **5,409 events in 12 batches** across two hours; all **40 zone-hour counts** matched offline data. The integrated browser/API run matched the preserved uninterrupted counts and forecasts, and an actual server restart restored an identical snapshot. The targeted suite passed 100 Python tests and 10 JavaScript checks. See the [trip replay handoff](docs/technical-checkpoint/Step_6_Trip_Event_Replay.md) for event/coverage policies and the [integrated acceptance record](docs/technical-checkpoint/Step_6_Replay_API_Dashboard.md) for the shared-clock architecture, API and browser evidence. This is local historical replay; Kafka and throughput benchmarks remain outside this increment.
 
+## Step 7A benchmarks
+
+Run the isolated benchmark with existing local sources and the frozen annual model:
+
+```bash
+.venv/bin/python -m streamcast.benchmark --config configs/benchmark-step7a-v1.toml --run-name my-step7a-benchmark-v1
+```
+
+Each new run writes its protocol, machine/dependency metadata, pipeline timings, peak process RSS, real localhost API latency samples and JSON/CSV/Markdown reports under ignored `artifacts/benchmarks/<run-name>/`. It creates separate preparation/replay outputs, owns its temporary API servers, refuses to overwrite a previous run and checks protected source/model/result hashes before and after. Existing replay/CLI modules and frozen model files remain untouched; no fitting or accuracy scoring is performed.
+
+The verified initial run used three repetitions of January preparation and a two-hour replay: 17 tests passed, all 567 API responses passed correctness checks, and all 476 protected files were unchanged. Warmed p95 at concurrency 1 was about 251 ms for computed forecasts, 4.3 ms for saved replay forecasts and 46 ms for dashboard snapshots. These are local measurements with uncontrolled OS cache, not full-year scalability evidence. See the [protocol and runner guide](docs/technical-checkpoint/Step_7A_Benchmark_Runner.md) and [measured report](docs/technical-checkpoint/Step_7A_Benchmark_Results.md). Wider workloads, fitting-time measurement and broader reproduction remain Step 7 work.
+
 ## Requirements and setup
 
 Python 3.12 or newer, plus `curl`, on Linux/macOS. File locks use POSIX `fcntl`. The reference environment uses Python 3.12.3. Run from the repository root:
