@@ -114,6 +114,22 @@ Fresh outputs use ignored `artifacts/benchmarks/<run-name>/` and `<run-name>-sca
 
 The verified December 22 run passed 17 new tests, 39 pipeline/replay measurements and three fixed fits; all 666 protected files were unchanged. Median preprocessing took 6.710/13.519/27.449 seconds for 3/6/12 months; temporal features took 14.351/39.122/120.670 seconds. The fixed selected model fitted in a median 4.484 seconds; all three disposable copies matched the original model checksum. See the [measured Step 7B report](docs/technical-checkpoint/Step_7B_Benchmark_Results.md). Feature generation is the measured profiling priority; no optimization or new accuracy claim is made.
 
+## Step 7C workflow restart and reuse
+
+```bash
+.venv/bin/python -m streamcast.workflow --config configs/workflow-step7c-v1.toml --run-name my-annual-workflow-v1
+```
+
+This rebuilds verified local sources → preprocessing → annual chronological splits → temporal features → frozen-model sample forecasts in separate `artifacts/workflows/` outputs. Add `--stop-after split` to pause, then repeat the same command without it to resume. Completed stages are reused only after checksums and input/configuration/code/dependency contracts match. An unfinished stage retries in a new attempt; its earlier partial files remain unpublished. The final forecast stage uses this workflow's rebuilt history and requires it to match the frozen annual history; it does not train or rescore the model.
+
+```bash
+.venv/bin/python -m streamcast.workflow_verification --config configs/workflow-step7c-v1.toml --run-name my-step7c-verification-v1
+```
+
+The separate verification command kills only an owned controller/worker process group during feature generation, resumes it, compares its generated data and forecasts with a second uninterrupted run, and verifies complete-stage reuse. SQLite publication records are authoritative; directory contents and JSON summaries are not completion markers. See the [Step 7C recovery guide](docs/technical-checkpoint/Step_7C_Workflow_Recovery.md) for commands, failure policies, scope and limits.
+
+The implementation passed 31 synthetic tests. The separate annual-data acceptance verified an actual process interruption/restart: all 45 generated Parquet files were byte-identical between resumed and uninterrupted runs, all 40 sample zone forecasts matched, and a repeated completed invocation reused all five stages without new attempts. All 1,410 protected files were unchanged; the original Q1 checkpoint passed 311 comparisons. See the [final Step 7C recovery results](docs/technical-checkpoint/Step_7C_Workflow_Recovery_Results.md). Clean-environment reproduction and the final documentation/access handoff remain open.
+
 ## Requirements and setup
 
 Python 3.12 or newer, plus `curl`, on Linux/macOS. File locks use POSIX `fcntl`. The reference environment uses Python 3.12.3. Run from the repository root:

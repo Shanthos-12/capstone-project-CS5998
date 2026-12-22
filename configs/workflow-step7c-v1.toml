@@ -1,0 +1,15 @@
+# Stage-level restart verification; original annual split/model stay fixed.
+[workflow]
+source_config = "year2025-v1.toml"
+serving_config = "year2025-ablation-v1.toml"
+output_root = "../artifacts/workflows"
+stage_timeout_seconds = 1800
+
+[forecast]
+enabled = true
+start = "2025-12-01T12:00:00Z"
+end = "2025-12-01T14:00:00Z"
+
+[resources]
+minimum_free_disk_gib = 20
+minimum_available_memory_gib = 2
