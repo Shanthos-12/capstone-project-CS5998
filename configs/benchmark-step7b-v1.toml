@@ -1,0 +1,39 @@
+# Fixed before measurement. This measures costs, never selects a new model.
+[benchmark]
+source_config = "year2025-v1.toml"
+serving_config = "year2025-ablation-v1.toml"
+output_root = "../artifacts/benchmarks"
+month_counts = [3, 6, 12]
+repetitions = 3
+stage_timeout_seconds = 1800
+
+[split]
+method = "chronological_whole_hours"
+rounding = "cumulative_floor"
+train_fraction = 0.70
+validation_fraction = 0.15
+test_fraction = 0.15
+
+[replay]
+start = "2025-12-01T12:00:00Z"
+end = "2025-12-01T14:00:00Z"
+batch_size = 500
+
+[api]
+# Step 7A already measured serving. This increment measures preparation and fitting.
+enabled = false
+warmup_requests = 2
+requests_per_condition = 30
+concurrency = [1, 4]
+startup_timeout_seconds = 60
+request_timeout_seconds = 30
+warm_p95_target_ms = 500
+
+[training]
+method = "frozen_selected_fixed_rounds_train_only"
+repetitions = 3
+timeout_seconds = 1800
+
+[resources]
+minimum_free_disk_gib = 20
+minimum_available_memory_gib = 2

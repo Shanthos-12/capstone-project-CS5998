@@ -100,7 +100,19 @@ Run the isolated benchmark with existing local sources and the frozen annual mod
 
 Each new run writes its protocol, machine/dependency metadata, pipeline timings, peak process RSS, real localhost API latency samples and JSON/CSV/Markdown reports under ignored `artifacts/benchmarks/<run-name>/`. It creates separate preparation/replay outputs, owns its temporary API servers, refuses to overwrite a previous run and checks protected source/model/result hashes before and after. Existing replay/CLI modules and frozen model files remain untouched; no fitting or accuracy scoring is performed.
 
-The verified initial run used three repetitions of January preparation and a two-hour replay: 17 tests passed, all 567 API responses passed correctness checks, and all 476 protected files were unchanged. Warmed p95 at concurrency 1 was about 251 ms for computed forecasts, 4.3 ms for saved replay forecasts and 46 ms for dashboard snapshots. These are local measurements with uncontrolled OS cache, not full-year scalability evidence. See the [protocol and runner guide](docs/technical-checkpoint/Step_7A_Benchmark_Runner.md) and [measured report](docs/technical-checkpoint/Step_7A_Benchmark_Results.md). Wider workloads, fitting-time measurement and broader reproduction remain Step 7 work.
+The verified initial run used three repetitions of January preparation and a two-hour replay: 17 tests passed, all 567 API responses passed correctness checks, and all 476 protected files were unchanged. Warmed p95 at concurrency 1 was about 251 ms for computed forecasts, 4.3 ms for saved replay forecasts and 46 ms for dashboard snapshots. These are local measurements with uncontrolled OS cache, not full-year scalability evidence. See the [protocol and runner guide](docs/technical-checkpoint/Step_7A_Benchmark_Runner.md) and [measured report](docs/technical-checkpoint/Step_7A_Benchmark_Results.md). Step 7B below adds preparation scaling and fixed fitting cost; broader recovery/reproduction remain open.
+
+## Step 7B scaling and training cost
+
+```bash
+.venv/bin/python -m streamcast.benchmark_step7b --config configs/benchmark-step7b-v1.toml --run-name my-step7b-v1
+```
+
+This declares three repetitions each for 3-, 6- and 12-month preparation workloads, then three fixed-model fitting repetitions on the original January–August training cohort. It records preparation, fit and serialization time separately, with CPU usage and lifetime peak RSS. Training uses the frozen method/settings and only training rows; disposable model copies remain outside serving and assessment paths. API load is disabled for this increment.
+
+Fresh outputs use ignored `artifacts/benchmarks/<run-name>/` and `<run-name>-scaling/`. Existing names are refused, resource guards check available disk/RAM, and before/after hashes also protect earlier benchmark outputs. See the [Step 7B protocol and handoff](docs/technical-checkpoint/Step_7B_Scaling_and_Training_Benchmarks.md). This is preparation scaling and fixed fitting cost; full-year event replay and independent reproduction remain separate work.
+
+The verified December 22 run passed 17 new tests, 39 pipeline/replay measurements and three fixed fits; all 666 protected files were unchanged. Median preprocessing took 6.710/13.519/27.449 seconds for 3/6/12 months; temporal features took 14.351/39.122/120.670 seconds. The fixed selected model fitted in a median 4.484 seconds; all three disposable copies matched the original model checksum. See the [measured Step 7B report](docs/technical-checkpoint/Step_7B_Benchmark_Results.md). Feature generation is the measured profiling priority; no optimization or new accuracy claim is made.
 
 ## Requirements and setup
 
