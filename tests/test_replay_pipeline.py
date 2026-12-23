@@ -179,3 +179,23 @@ def test_replay_control_request_validation(tmp_path,body):
     parts=make_pipeline(tmp_path)
     with TestClient(application(parts)) as client:
         assert client.post('/replay/advance',json=body).status_code==422
+
+
+def test_annual_browsing_does_not_advance_or_leak_into_replay(tmp_path):
+    parts=make_pipeline(tmp_path)
+    predictor,start=parts[1],parts[2]
+    future=start+timedelta(hours=2)
+    predictor.historical=lambda hour,zone,hours: {'as_of':hour.isoformat(),'zone_id':zone,'points':[]}
+    class SavedResults:
+        def summary(self):return {'selected_method':'synthetic-selected','saved':True}
+        def series(self,hour,zone,hours,zones):return {'zone_id':zone,'saved':True}
+    predictor.evaluation=SavedResults()
+    with TestClient(application(parts)) as client:
+        before=client.get('/replay').json()
+        body={'forecast_hour':future.isoformat(),'zone_id':1,'hours':2}
+        assert client.post('/annual/history',json=body).json()['as_of']==future.isoformat()
+        assert client.get('/evaluation').json()['saved'] is True
+        assert client.post('/evaluation/series',json=body).json()['saved'] is True
+        # Forecast-context history still cannot read ahead of the committed clock.
+        assert client.post('/history',json=body).status_code==409
+        assert client.get('/replay').json()==before

@@ -34,15 +34,14 @@ export async function setupAnnual(meta,zoneList,fetchJSON){
   for(const button of document.querySelectorAll('[data-view]'))if(button.dataset.view!=='forecast-view')button.disabled=!annual;
   if(!annual){text('evaluation-status','Saved annual evaluation requires the annual configuration.');return;}
   if(model.replay){
-    for(const button of document.querySelectorAll('[data-view]'))if(button.dataset.view!=='forecast-view')button.disabled=true;
     text('replay-note','This map follows the attached trip replay run. Date selection is locked to its committed simulation clock.');
-    return;
   }
+  const exploration=model.annual_exploration||model;
   for(const prefix of ['history','evaluation']){
     choices(prefix+'-zone',zones.map(z=>[z.zone_id,z.zone_name]));choices(prefix+'-hour',Array.from({length:24},(_,h)=>[h,String(h).padStart(2,'0')+':00']));
   }
   for(const id of ['history-date','history-hour','history-zone','load-history'])$(id).disabled=false;
-  $('history-date').min=model.source_start.slice(0,10);$('history-date').max=(model.history_end_exclusive||model.available_forecast_end_exclusive).slice(0,10);setTime('history',model.available_forecast_start);
+  $('history-date').min=model.source_start.slice(0,10);$('history-date').max=(exploration.history_end_exclusive||model.available_forecast_end_exclusive).slice(0,10);setTime('history',exploration.available_forecast_start);
   text('history-status','Choose a cutoff; only earlier completed observations are shown.');
   $('evaluation-content').hidden=true;text('evaluation-status','Reading saved final-test evidence…');
   try{
@@ -60,7 +59,7 @@ export async function setupAnnual(meta,zoneList,fetchJSON){
 }
 async function loadHistory(){
   const token=++historySequence;const epoch=generation;$('history-chart').replaceChildren();text('history-status','Loading historical observations…');
-  try{const cutoff=iso($('history-date').value,$('history-hour').value),zone=Number($('history-zone').value);const data=await request('/history',{forecast_hour:cutoff,zone_id:zone,hours:Number($('history-hours').value)});if(token!==historySequence||epoch!==generation)return;const points=validateHistory(data,zone,cutoff);renderSeries($('history-chart'),points,['observed_pickups']);text('history-status',`${zones.find(z=>z.zone_id===zone).zone_name} · ${points.length} clock hours strictly before ${cutoff}.`);}
+  try{const cutoff=iso($('history-date').value,$('history-hour').value),zone=Number($('history-zone').value);const data=await request('/annual/history',{forecast_hour:cutoff,zone_id:zone,hours:Number($('history-hours').value)});if(token!==historySequence||epoch!==generation)return;const points=validateHistory(data,zone,cutoff);renderSeries($('history-chart'),points,['observed_pickups']);text('history-status',`${zones.find(z=>z.zone_id===zone).zone_name} · ${points.length} clock hours strictly before ${cutoff}.`);}
   catch(error){if(token===historySequence&&epoch===generation)text('history-status',error.message);}
 }
 async function loadEvaluation(){

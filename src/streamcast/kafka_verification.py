@@ -15,11 +15,14 @@ import time
 import httpx
 
 from streamcast.ingestion import sha256, write_json, utc_now
-from streamcast.kafka_replay import KafkaReplay, Inbox, contract_for, clients, encoded, envelopes, producer_run
+from streamcast.kafka_replay import KafkaReplay, Inbox, contract_for, clients, encoded, envelopes, producer_run, verify_topic
 from streamcast.trip_replay import TripReplay
 
 
 def verify(config, name, topic, bootstrap, port):
+    # Topics are caller-created because broker auto-creation is disabled.
+    # Fail before preparing outputs or waiting for a producer delivery timeout.
+    verify_topic(clients().Producer({'bootstrap.servers': bootstrap}), topic)
     config = Path(config).resolve()
     raw = TripReplay(config, '2025-12-01T12:00:00Z', '2025-12-01T14:00:00Z', name, 500)
     directory = raw.directory.parent.parent/'kafka-replay'/name

@@ -135,6 +135,7 @@ class ModelResponse(StrictSchema):
     history_end_exclusive: datetime | None = None
     experiment_id: str | None = None
     replay: dict | None = None
+    annual_exploration: dict | None = None
 
 
 class HistoryRequest(ForecastTime):
@@ -258,6 +259,8 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor,replay_run=N
     @app.get("/model",response_model=ModelResponse,responses=ERRORS)
     def model():
         meta=current().metadata()
+        if meta['feature_schema_version'] == 'annual-forecast-v1':
+            meta['annual_exploration'] = {k: meta[k] for k in ['source_start', 'available_forecast_start', 'history_end_exclusive']}
         if app.state.replay is not None:
             state=app.state.replay.snapshot()
             meta.update(available_forecast_start=state['start'],available_forecast_end_exclusive=state['end'],
@@ -283,11 +286,16 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor,replay_run=N
             raise PredictionError('history_view_unavailable','This view requires the annual serving bundle.',409)
         return predictor.historical(request.forecast_hour,request.zone_id,request.hours)
 
+    @app.post("/annual/history", responses=ERRORS)
+    def annual_history(request: HistoryRequest):
+        predictor = current()
+        if not hasattr(predictor, 'historical'):
+            raise PredictionError('history_view_unavailable','This view requires the annual serving bundle.',409)
+        return predictor.historical(request.forecast_hour,request.zone_id,request.hours)
+
     @app.get("/evaluation", responses=ERRORS)
     def evaluation():
         predictor = current()
-        if app.state.replay is not None:
-            raise PredictionError('replay_view_unavailable','Saved final evaluation belongs to historical exploration mode; replay shows only committed observations.',409)
         if not hasattr(predictor, 'evaluation'):
             raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
         return predictor.evaluation.summary()
@@ -295,8 +303,6 @@ def create_app(config_path=None, *, loader=load_dashboard_predictor,replay_run=N
     @app.post("/evaluation/series", responses=ERRORS)
     def evaluation_series(request: EvaluationSeriesRequest):
         predictor = current()
-        if app.state.replay is not None:
-            raise PredictionError('replay_view_unavailable','Saved final evaluation is separate from the active replay clock.',409)
         if not hasattr(predictor, 'evaluation'):
             raise PredictionError('evaluation_unavailable','Saved annual evaluation is unavailable for this bundle.',409)
         return predictor.evaluation.series(request.forecast_hour,request.zone_id,request.hours,predictor.zones)
