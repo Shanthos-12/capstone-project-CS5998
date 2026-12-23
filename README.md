@@ -1,6 +1,12 @@
 # StreamCast
 
+## Invigilator quick start
+
+The live demonstration uses the Kafka replay and combined dashboard. Start with the [invigilator quick-start guide](docs/final-handoff/StreamCast_Invigilator_Quick_Start.md) for exact commands, URLs, expected results and troubleshooting. The code is in Git; annual data/model assets and Kafka replay state are stored separately and must be made available to a separate checkout. A repository clone by itself is not sufficient to run this demo.
+
 StreamCast forecasts hourly NYC Yellow Taxi pickups and ranks the five zones with the highest predicted counts. At the start of hour H, forecasts must use information available before H. Observed pickups are a proxy for demand; the data does not measure unmet requests.
+
+**Final handoff (22 December 2026):** start with the [run guide, architecture and evidence index](docs/final-handoff/README.md). The package includes a separate checksummed annual asset archive and restoration commands. The [access audit](docs/final-handoff/StreamCast_Access_and_Submission_Check.md) records public `main` access, the older `code-only` default branch, unpublished local changes and pending artifact distribution/final-report work. No new model fitting or test scoring was performed for this handoff.
 
 ## Implemented
 
@@ -128,7 +134,26 @@ This rebuilds verified local sources → preprocessing → annual chronological 
 
 The separate verification command kills only an owned controller/worker process group during feature generation, resumes it, compares its generated data and forecasts with a second uninterrupted run, and verifies complete-stage reuse. SQLite publication records are authoritative; directory contents and JSON summaries are not completion markers. See the [Step 7C recovery guide](docs/technical-checkpoint/Step_7C_Workflow_Recovery.md) for commands, failure policies, scope and limits.
 
-The implementation passed 31 synthetic tests. The separate annual-data acceptance verified an actual process interruption/restart: all 45 generated Parquet files were byte-identical between resumed and uninterrupted runs, all 40 sample zone forecasts matched, and a repeated completed invocation reused all five stages without new attempts. All 1,410 protected files were unchanged; the original Q1 checkpoint passed 311 comparisons. See the [final Step 7C recovery results](docs/technical-checkpoint/Step_7C_Workflow_Recovery_Results.md). Clean-environment reproduction and the final documentation/access handoff remain open.
+The implementation passed 31 synthetic tests. The separate annual-data acceptance verified an actual process interruption/restart: all 45 generated Parquet files were byte-identical between resumed and uninterrupted runs, all 40 sample zone forecasts matched, and a repeated completed invocation reused all five stages without new attempts. All 1,410 protected files were unchanged; the original Q1 checkpoint passed 311 comparisons. See the [final Step 7C recovery results](docs/technical-checkpoint/Step_7C_Workflow_Recovery_Results.md). Step 7D below adds separate-checkout/environment evidence; the final documentation/access handoff remains open.
+
+## Step 7D separate-checkout/environment reproduction
+
+```bash
+.venv/bin/python -m streamcast.reproduction --config configs/reproduction-step7d-v1.toml --run-name my-step7d-preflight-v1 --preflight-only
+.venv/bin/python -m streamcast.reproduction --config configs/reproduction-step7d-v1.toml --run-name my-step7d-reproduction-v1
+```
+
+Preflight checks frozen artifacts, source/reference identities, dependency pins, available resources and the local environment image. The full command makes a local Git checkout with a recorded working-tree overlay, copies installed dependency files into a separate venv, restores verified input/model context, rebuilds annual data and forecasts, compares them with the preserved Step 7C reference, and smoke-tests an owned local API/dashboard server. New outputs remain under ignored `artifacts/reproductions/<run-name>/`; existing names are refused.
+
+Absolute frozen-input paths are relocated only in a checked metadata copy; original weights, configurations and saved assessment results remain unchanged. No downloads, package installation, model fitting or accuracy rescoring occurs. This mode uses the same host/OS/base Python and a local dependency image; it does not certify a fresh package installation or another machine. See the [Step 7D reproduction guide](docs/technical-checkpoint/Step_7D_Reproduction.md).
+
+The verified December 22 run passed 20 synthetic tests and reproduced all 45 Parquet outputs byte-for-byte plus all 40 sample zone forecasts in the separate checkout/environment. All five workflow stages ran fresh on attempt 1; all 12 owned API/dashboard HTTP checks passed. The preflight verified 26 pins and 38 installed distributions, with no original-environment import/native-library leakage. All 1,844 original files, the original dependency image and computational code/configuration remained unchanged; 311 Q1 checkpoint comparisons passed. See the [measured reproduction report](docs/technical-checkpoint/Step_7D_Reproduction_Results.md). Step 7E below supplies the local handoff; publication and final assessment materials remain open.
+
+## Step 7E final handoff
+
+The [final package](docs/final-handoff/README.md) contains the run/restoration guide, four current PNG/SVG/Mermaid architecture diagrams, numbered evidence index, course reproducibility appendix draft and dated access audit. `streamcast.submission` creates/verifies a separate annual asset archive, restores compatible assets without overwriting existing files, and serves a checked relocated copy while retaining original model and assessment identities. See the [Step 7E record](docs/technical-checkpoint/Step_7E_Final_Handoff.md).
+
+Twenty new synthetic tests passed. The 148-file archive restored into a different local directory; twelve real loopback HTTP checks passed and all 40 sample forecasts matched the original predictor. All 1,844 earlier inventory files and all 148 archive sources remained unchanged. No fitting, selection or accuracy rescoring occurred. Publish the reviewed files, verify a distribution link for the ignored archive, and finish the annual final report before claiming overall submission readiness.
 
 ## Requirements and setup
 
