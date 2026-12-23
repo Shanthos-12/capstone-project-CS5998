@@ -1,0 +1,18 @@
+flowchart LR
+    contract["Run contract and lock<br/>Sources, configuration, code<br/>Dependencies and stage inputs<br/>Exclusive writer; own processes"]
+    sources["1. Sources<br/>Validate local input identities<br/>No automatic acquisition<br/>Publish verified manifest"]
+    prep["2. Preprocess<br/>Private output attempt<br/>Coverage and hourly data<br/>Preserve original prepared data"]
+    forecast["5. Frozen forecasts<br/>Rebuilt history matches freeze<br/>40 selected-zone predictions<br/>No fitting or new accuracy test"]
+    features["4. Features<br/>Strictly past temporal history<br/>Validate and fsync payloads<br/>Interrupted attempt retained"]
+    split["3. Split<br/>Annual chronological boundaries<br/>Training-only selected zones<br/>All zones share time split"]
+    sqlite["Publication authority<br/>SQLite FULL transaction<br/>Manifest + completed stage<br/>Directory existence is insufficient"]
+    reuse["Restart decision<br/>Recheck identities + payloads<br/>Reuse valid published stages<br/>Retry unfinished stage separately"]
+    proof["Recorded recovery proof<br/>Actual owned-process SIGKILL<br/>45 Parquets byte-identical<br/>40 forecasts equal after resume"]
+    contract --> sources
+    sources --> prep
+    prep --> split
+    split --> features
+    features --> forecast
+    forecast --> sqlite
+    sqlite --> reuse
+    reuse --> proof

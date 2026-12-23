@@ -1,0 +1,292 @@
+{
+  "generated_at_utc": "2026-12-17T08:33:43.598122+00:00",
+  "pipeline_version": "elapsed-hour-features-v1",
+  "package_version": "0.1.0",
+  "duckdb_version": "2.0.0",
+  "configuration": {
+    "experiment": {
+      "id": "year2025-v1",
+      "protected_configs": [
+        "q1-2025.toml"
+      ],
+      "prior_test_exposure": "Q1 2025 test results have already been inspected; Q1 is development data.",
+      "selection_metric": "validation_mae",
+      "max_candidate_fits": 12,
+      "final_test_policy": "evaluate_once_after_validation_freeze"
+    },
+    "project": {
+      "name": "StreamCast",
+      "random_seed": 42
+    },
+    "data": {
+      "service": "yellow",
+      "months": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "timezone": "America/New_York",
+      "timestamp_policy": "naive_local_new_york",
+      "nonexistent_time_policy": "reject",
+      "ambiguous_time_policy": "quarantine_hours"
+    },
+    "sources": {
+      "official_page": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "trip_url_template": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month}.parquet",
+      "zone_lookup_url": "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+    },
+    "storage": {
+      "raw": "../data/raw",
+      "processed": "../data/processed/year2025-v1",
+      "reports": "../docs/reports/year2025-v1",
+      "artifacts": "../artifacts/year2025-v1"
+    },
+    "zones": {
+      "borough": "Manhattan",
+      "count": 20,
+      "selection": "training_pickup_volume",
+      "selection_tie_break": "location_id_ascending"
+    },
+    "splits": {
+      "method": "chronological_boundaries",
+      "train_start_utc": "2025-01-01T05:00:00Z",
+      "validation_start_utc": "2025-09-01T04:00:00Z",
+      "test_start_utc": "2025-11-01T04:00:00Z",
+      "test_end_utc": "2026-01-01T05:00:00Z"
+    },
+    "features": {
+      "lags_hours": [
+        1,
+        2,
+        24,
+        168
+      ],
+      "rolling_windows_hours": [
+        3,
+        6,
+        24
+      ],
+      "rolling_shift_hours": 1,
+      "missing_history_policy": "retain_nulls_then_require_complete_history",
+      "coverage_history_policy": "require_contiguous_lookback"
+    },
+    "evaluation": {
+      "top_k": 5,
+      "ranking_tie_break": "location_id_ascending",
+      "metrics": [
+        "mae",
+        "rmse",
+        "wape"
+      ],
+      "wape_zero_denominator": "undefined"
+    },
+    "modelling": {
+      "run_name": "year2025-v1",
+      "num_boost_round": 500,
+      "early_stopping_rounds": 40,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_data_in_leaf": 40,
+      "num_threads": 2,
+      "peak_hours": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "spatial": true,
+      "boundary_file": "../data/raw/taxi_zones.geojson",
+      "boundary_url": "https://data.cityofnewyork.us/api/v3/views/8meu-9t5y/query.geojson?accessType=DOWNLOAD"
+    }
+  },
+  "source": {
+    "split_report_sha256": "ba44d9f8ee5c22a5efd4e1efc9f3c02c332afeca76781421e3f51aa41077fc5f",
+    "selected_zones_sha256": "6d6e451e7e363897b2e153d4821cff577006359070248acca977ab2724d8c9e4",
+    "inputs": [
+      {
+        "file": "modeling-hourly.parquet",
+        "size_bytes": 422647,
+        "sha256": "95a49a3f7793b0cfa55ec521cc192d33cdb489a452ab84e3bb60b4a268a25c6a"
+      },
+      {
+        "file": "split-hours.parquet",
+        "size_bytes": 71418,
+        "sha256": "8eda027c7b4c6b0f0dbbcbc6539851386a7836c09b3895da403dc5b918cfbfc6"
+      }
+    ]
+  },
+  "selected_zone_ids": [
+    161,
+    237,
+    236,
+    230,
+    186,
+    162,
+    142,
+    170,
+    234,
+    68,
+    163,
+    79,
+    239,
+    48,
+    249,
+    164,
+    141,
+    140,
+    107,
+    246
+  ],
+  "split_boundaries": [
+    {
+      "name": "train",
+      "start_index_inclusive": 0,
+      "end_index_exclusive": 5831,
+      "hours": 5831,
+      "actual_fraction": 0.6656392694063927,
+      "start_utc_inclusive": "2025-01-01T05:00:00+00:00",
+      "end_utc_exclusive": "2025-09-01T04:00:00+00:00",
+      "start_local_inclusive": "2025-01-01T00:00:00-05:00",
+      "end_local_exclusive": "2025-09-01T00:00:00-04:00",
+      "rows": 116620
+    },
+    {
+      "name": "validation",
+      "start_index_inclusive": 5831,
+      "end_index_exclusive": 7295,
+      "hours": 1464,
+      "actual_fraction": 0.16712328767123288,
+      "start_utc_inclusive": "2025-09-01T04:00:00+00:00",
+      "end_utc_exclusive": "2025-11-01T04:00:00+00:00",
+      "start_local_inclusive": "2025-09-01T00:00:00-04:00",
+      "end_local_exclusive": "2025-11-01T00:00:00-04:00",
+      "rows": 29280
+    },
+    {
+      "name": "test",
+      "start_index_inclusive": 7295,
+      "end_index_exclusive": 8760,
+      "hours": 1465,
+      "actual_fraction": 0.16723744292237444,
+      "start_utc_inclusive": "2025-11-01T04:00:00+00:00",
+      "end_utc_exclusive": "2026-01-01T05:00:00+00:00",
+      "start_local_inclusive": "2025-11-01T00:00:00-04:00",
+      "end_local_exclusive": "2026-01-01T00:00:00-05:00",
+      "rows": 29300
+    }
+  ],
+  "feature_columns": [
+    "zone_id",
+    "hour_of_day",
+    "day_of_week",
+    "is_weekend",
+    "lag_1h",
+    "lag_2h",
+    "lag_24h",
+    "lag_168h",
+    "rolling_mean_3h",
+    "rolling_mean_6h",
+    "rolling_mean_24h"
+  ],
+  "categorical_features": [
+    "zone_id"
+  ],
+  "target": "pickup_count",
+  "forecast_time": "hour_start (UTC, naive storage)",
+  "lags_elapsed_hours": [
+    1,
+    2,
+    24,
+    168
+  ],
+  "rolling_windows_previous_hours": [
+    3,
+    6,
+    24
+  ],
+  "rolling_shift_hours": 1,
+  "splits": [
+    {
+      "split": "train",
+      "all_rows": 116620,
+      "eligible_rows": 113260,
+      "unavailable_target_rows": 0,
+      "missing_history_rows": 3360,
+      "start_utc_inclusive": "2025-01-01T05:00:00+00:00",
+      "end_utc_exclusive": "2025-09-01T04:00:00+00:00"
+    },
+    {
+      "split": "validation",
+      "all_rows": 29280,
+      "eligible_rows": 29280,
+      "unavailable_target_rows": 0,
+      "missing_history_rows": 0,
+      "start_utc_inclusive": "2025-09-01T04:00:00+00:00",
+      "end_utc_exclusive": "2025-11-01T04:00:00+00:00"
+    },
+    {
+      "split": "test",
+      "all_rows": 29300,
+      "eligible_rows": 25900,
+      "unavailable_target_rows": 40,
+      "missing_history_rows": 3360,
+      "start_utc_inclusive": "2025-11-01T04:00:00+00:00",
+      "end_utc_exclusive": "2026-01-01T05:00:00+00:00"
+    }
+  ],
+  "null_counts_retained_in_full_dataset": {
+    "zone_id": 0,
+    "hour_of_day": 0,
+    "day_of_week": 0,
+    "is_weekend": 0,
+    "lag_1h": 60,
+    "lag_2h": 80,
+    "lag_24h": 520,
+    "lag_168h": 3400,
+    "rolling_mean_3h": 140,
+    "rolling_mean_6h": 260,
+    "rolling_mean_24h": 980
+  },
+  "outputs": [
+    {
+      "file": "features-all.parquet",
+      "size_bytes": 2214131,
+      "sha256": "92ade50150ac09d81c121efabc12d5c9d702c2308e3f24e6b7f834dd65f61c03"
+    },
+    {
+      "file": "features-test.parquet",
+      "size_bytes": 367408,
+      "sha256": "2e9b985aea12594df1f2dc9fe77b5f61432437a0b7165df2da987d948d05450a"
+    },
+    {
+      "file": "features-train.parquet",
+      "size_bytes": 1414699,
+      "sha256": "23075519624e11fb3eb66948d0b7872d4031aeb2958c4d9760b9c1aa3e0c5725"
+    },
+    {
+      "file": "features-validation.parquet",
+      "size_bytes": 407457,
+      "sha256": "0445e18d935969365b8867b505221115bcf4b1e809d76b5b372d52f8d2f69ca3"
+    }
+  ],
+  "notes": [
+    "No model training, encoders, scalers or imputers are fitted.",
+    "Zone ID remains an integer with categorical intent declared for Milestone 3.",
+    "Features use only same-zone observations strictly before H. Current/future counts are targets only.",
+    "Rolling means require every previous clock hour in their window; unavailable history remains null.",
+    "Unavailable targets are never eligible. require_contiguous_lookback additionally requires every prior hour through the longest lag/window; required_features preserves the legacy feature-specific policy.",
+    "All rows and nulls remain in features-all; feature split files require complete history without moving split boundaries.",
+    "Daily/weekly lags mean 24/168 elapsed UTC hours, not necessarily the same local clock hour across DST.",
+    "Rolling one-hour-ahead evaluation assumes completed earlier pickup counts are available before forecasting; later rows may use earlier observed validation/test counts.",
+    "Public monthly files support offline replay, not a live production data feed."
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "checked_at_utc": "2026-12-23T11:22:04.786550+00:00",
+  "ui_url": "http://127.0.0.1:8085",
+  "health": {
+    "status": "UP"
+  },
+  "cluster": {
+    "name": "StreamCast-local",
+    "defaultCluster": null,
+    "status": "ONLINE",
+    "lastError": null,
+    "brokerCount": 1,
+    "onlinePartitionCount": 52,
+    "topicCount": 3,
+    "bytesInPerSec": null,
+    "bytesOutPerSec": null,
+    "readOnly": true,
+    "version": "Unknown",
+    "features": [
+      "TOPIC_DELETION",
+      "FTS_ENABLED"
+    ],
+    "controller": "KRAFT"
+  },
+  "verified_topic": {
+    "name": "streamcast-acceptance-20261223-v2",
+    "internal": false,
+    "partitionCount": 1,
+    "replicationFactor": 1,
+    "replicas": 1,
+    "inSyncReplicas": 1,
+    "segmentSize": 238435,
+    "segmentCount": 1,
+    "bytesInPerSec": null,
+    "bytesOutPerSec": null,
+    "underReplicatedPartitions": 0,
+    "messagesCount": 17,
+    "cleanUpPolicy": "DELETE",
+    "partitions": [
+      {
+        "partition": 0,
+        "leader": 1,
+        "replicas": [
+          {
+            "broker": 1,
+            "leader": true,
+            "inSync": true
+          }
+        ],
+        "offsetMax": 17,
+        "offsetMin": 0
+      }
+    ]
+  },
+  "retained_records_match_original_inbox": 17,
+  "records": [
+    {
+      "offset": 0,
+      "sequence": 0,
+      "kind": "batch"
+    },
+    {
+      "offset": 1,
+      "sequence": 1,
+      "kind": "batch"
+    },
+    {
+      "offset": 2,
+      "sequence": 2,
+      "kind": "batch"
+    },
+    {
+      "offset": 3,
+      "sequence": 0,
+      "kind": "batch"
+    },
+    {
+      "offset": 4,
+      "sequence": 1,
+      "kind": "batch"
+    },
+    {
+      "offset": 5,
+      "sequence": 2,
+      "kind": "batch"
+    },
+    {
+      "offset": 6,
+      "sequence": 3,
+      "kind": "batch"
+    },
+    {
+      "offset": 7,
+      "sequence": 4,
+      "kind": "batch"
+    },
+    {
+      "offset": 8,
+      "sequence": 5,
+      "kind": "hour_end"
+    },
+    {
+      "offset": 9,
+      "sequence": 6,
+      "kind": "batch"
+    },
+    {
+      "offset": 10,
+      "sequence": 7,
+      "kind": "batch"
+    },
+    {
+      "offset": 11,
+      "sequence": 8,
+      "kind": "batch"
+    },
+    {
+      "offset": 12,
+      "sequence": 9,
+      "kind": "batch"
+    },
+    {
+      "offset": 13,
+      "sequence": 10,
+      "kind": "batch"
+    },
+    {
+      "offset": 14,
+      "sequence": 11,
+      "kind": "batch"
+    },
+    {
+      "offset": 15,
+      "sequence": 12,
+      "kind": "batch"
+    },
+    {
+      "offset": 16,
+      "sequence": 13,
+      "kind": "hour_end"
+    }
+  ],
+  "ui_browser_checks": [
+    "Topic overview: 17 messages, partition 0",
+    "Produce Message disabled",
+    "Messages tab displays 17 retained records",
+    "Expanded hour_end: count 3179, hour 2025-12-01T13:00:00+00:00, sequence 13"
+  ],
+  "screenshots": [
+    "messages.png",
+    "hour-completion.png"
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "schema": "streamcast-handoff-verification-v1",
+  "checked_at_utc": "2026-12-22T15:14:17.211219+00:00",
+  "run_name": "step7e-2026-12-22-v2",
+  "scope": "Final documentation and offline asset handoff; different local restoration directory, existing dependency environment; no fitting or held-out scoring",
+  "archive": {
+    "relative_path": "artifacts/handoff/step7e-2026-12-22-v2/streamcast-annual-assets.zip",
+    "size_bytes": 1161612785,
+    "sha256": "2be5fa0b346182740f9b51810d59d75c2572bb0583a68c8abd48f6cd40f8f9bf",
+    "member_count": 148,
+    "archive_and_every_payload_verified": true,
+    "code_matches_manifest": true
+  },
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q tests/test_submission.py tests/test_reproduction.py",
+    "passed": 40,
+    "new_submission_cases": 20,
+    "elapsed_seconds": 2.36,
+    "fixtures": "explicitly synthetic; no taxi-model accuracy claims"
+  },
+  "dependencies": {
+    "pip_check": "No broken requirements found.",
+    "independent_installation_performed": false
+  },
+  "restoration": {
+    "directory": "artifacts/handoff/step7e-2026-12-22-v2/restore-check/checkout",
+    "model_and_saved_assessment_loaded": true,
+    "metadata_policy": "Only frozen input absolute keys relocated; exact original freeze retained; weights, configuration and saved metrics unchanged"
+  },
+  "http": {
+    "scope": "Different local asset root, existing environment; owned actual loopback HTTP server",
+    "checks": [
+      {
+        "route": "/health",
+        "http_status": 200
+      },
+      {
+        "route": "/ready",
+        "http_status": 200
+      },
+      {
+        "route": "/model",
+        "http_status": 200
+      },
+      {
+        "route": "/zones",
+        "http_status": 200
+      },
+      {
+        "route": "/dashboard",
+        "http_status": 200
+      },
+      {
+        "route": "/dashboard-assets/app.mjs",
+        "http_status": 200
+      },
+      {
+        "route": "/zone-boundaries",
+        "http_status": 200
+      },
+      {
+        "route": "/predict",
+        "http_status": 200
+      },
+      {
+        "route": "/predict",
+        "http_status": 200
+      },
+      {
+        "route": "/hotspots",
+        "http_status": 200
+      },
+      {
+        "route": "/history",
+        "http_status": 200
+      },
+      {
+        "route": "/evaluation",
+        "http_status": 200
+      }
+    ],
+    "forecasts_matched_to_original": 40,
+    "owned_server_stopped": true,
+    "new_interactive_browser_walkthrough": false
+  },
+  "preservation": {
+    "checked_at_utc": "2026-12-22T15:11:36.224236+00:00",
+    "reference_inventory": "artifacts/reproductions/step7d-2026-12-22-v1/post-verification-inventory.json",
+    "prior_inventory_files_checked": 1844,
+    "all_unchanged": true,
+    "original_bundle_files_checked": 148,
+    "all_bundle_sources_unchanged": true,
+    "code_matches_bundle": true,
+    "restored_model_and_saved_assessment_loaded": true
+  },
+  "checkpoint": {
+    "verified": true,
+    "files_checked": 311,
+    "manifest_sha256": "bf8f30849be93eefc55e4282f57ff94ba2e5f5413ec95d5aee435071090d2967"
+  },
+  "diagrams": {
+    "count": 4,
+    "formats": [
+      "PNG",
+      "SVG",
+      "Mermaid"
+    ],
+    "png_visually_inspected": true,
+    "historical_q1_assets_preserved": true
+  },
+  "publication": {
+    "commit_or_push_performed": false,
+    "archive_uploaded": false,
+    "assessor_artifact_download_verified": false,
+    "final_course_report_created": false
+  },
+  "limits": [
+    "same host/OS and existing environment",
+    "no independent package installation",
+    "no new accuracy evaluation",
+    "remote archive/report/recording access not established"
+  ],
+  "documentation_checks": {
+    "local_links_checked": 141,
+    "anchors_checked": 14,
+    "bash_blocks_syntax_checked": 9,
+    "missing_links": [],
+    "copied_evidence_matches_sources": true
+  }
+}

@@ -1,0 +1,18 @@
+flowchart LR
+    preflight["Reproduction preflight<br/>26 pins + input/model checks<br/>Recorded Git/code overlay<br/>Resources and reference manifests"]
+    checkout["Separate local checkout<br/>Git clone without hardlinks<br/>Separate venv; copied packages<br/>Same host, OS and base Python"]
+    restore["Checked asset relocation<br/>Original freeze retained exactly<br/>Only absolute input keys mapped<br/>Weights and metrics unchanged"]
+    preserve["Original evidence preserved<br/>1,844 protected files unchanged<br/>311 Q1 checkpoint checks<br/>No fit or held-out rescoring"]
+    compare["Compare and serve<br/>45 Parquets byte-identical<br/>40 forecasts matched<br/>12 real HTTP checks passed"]
+    fresh["Run fresh workflow<br/>All five stages, first attempt<br/>Rebuilt private history<br/>No old-stage reuse"]
+    handoff["Final handoff documents<br/>Run guide and diagrams<br/>Numbered evidence index<br/>Course reproducibility appendix"]
+    assets["Separate asset archive<br/>Manifest + archive checksum<br/>Verify, restore, serve commands<br/>Data and model stay outside Git"]
+    access["Publication checks<br/>Public main branch checked<br/>Final changes still need push<br/>Artifact sharing remains pending"]
+    preflight --> checkout
+    checkout --> restore
+    restore --> fresh
+    fresh --> compare
+    compare --> preserve
+    preserve --> handoff
+    handoff --> assets
+    assets --> access

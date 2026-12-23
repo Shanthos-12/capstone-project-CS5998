@@ -1,0 +1,40 @@
+{
+  "copied_at_utc": "2026-12-22T15:12:21.860965+00:00",
+  "copies": {
+    "source-manifests.json": {
+      "source": "docs/reports/year2025-v1/source-manifests.json",
+      "size_bytes": 20397,
+      "sha256": "ba39fb644feae969b77dac3131330cc5981ad9c026970959c1445a336d349aa7"
+    },
+    "coverage-report.json": {
+      "source": "docs/reports/year2025-v1/coverage-report.json",
+      "size_bytes": 36021,
+      "sha256": "c7d31aa712b802d498663702a060fbe5e74e7541eb5ebf4dbba13ae8da6f37aa"
+    },
+    "preprocessing-report.json": {
+      "source": "docs/reports/year2025-v1/preprocessing-report.json",
+      "size_bytes": 92941,
+      "sha256": "5db9d40953301ae351eca8ce19a013acf6b6950b7710278ffed6d705ceffb253"
+    },
+    "split-report.json": {
+      "source": "docs/reports/year2025-v1/split-report.json",
+      "size_bytes": 9000,
+      "sha256": "ba44d9f8ee5c22a5efd4e1efc9f3c02c332afeca76781421e3f51aa41077fc5f"
+    },
+    "feature-report.json": {
+      "source": "docs/reports/year2025-v1/feature-report.json",
+      "size_bytes": 8642,
+      "sha256": "a37054f0c9cff8fc771927cf31fe645a4ae746f7a38fad63031221443ed511bb"
+    },
+    "selected-zones.json": {
+      "source": "docs/reports/year2025-v1/selected-zones.json",
+      "size_bytes": 5891,
+      "sha256": "6d6e451e7e363897b2e153d4821cff577006359070248acca977ab2724d8c9e4"
+    },
+    "annual-assets.manifest.json": {
+      "source": "artifacts/handoff/step7e-2026-12-22-v2/streamcast-annual-assets.manifest.json",
+      "size_bytes": 37185,
+      "sha256": "39fc5e292e8807a5c815f82143daaab8d2cfa5d41745b21ec35ab95af9c6155f"
+    }
+  }
+}

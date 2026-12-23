@@ -1,0 +1,19 @@
+flowchart LR
+    inputs["Verified replay inputs<br/>Immutable raw events<br/>Frozen model + bootstrap history<br/>Bootstrap observations before H"]
+    forecast["Save forecast for H<br/>Use completed history &lt; H<br/>No target-hour count supplied<br/>Stable zone-ID ranking ties"]
+    state["SQLite run authority<br/>Saved forecast + simulation clock<br/>Cursor, pending counts, revision<br/>Single writer + transaction"]
+    events["Direct or Kafka transport<br/>Producer → broker → consumer<br/>Durable ordered SQLite inbox<br/>Batch IDs make resends safe"]
+    reconcile["Complete and reconcile H<br/>Pending target counts hidden<br/>Compare every selected zone<br/>Mismatch blocks publication"]
+    publish["Atomic publication<br/>Completed H observations<br/>Next forecast and next clock<br/>One commit; restart restores it"]
+    browser["Dashboard<br/>Clock and hour locked to run<br/>Forecast map + top-five ranking<br/>Outcomes after publication"]
+    api["FastAPI<br/>/replay/snapshot and /advance<br/>Reads saved run forecasts<br/>Same run identity and clock"]
+    explore["Annual views alongside replay<br/>Independent annual history cutoff<br/>Saved final evaluation results<br/>Browsing preserves replay clock"]
+    inputs --> forecast
+    forecast --> state
+    inputs --> events
+    events --> reconcile
+    reconcile --> publish
+    publish --> state
+    publish --> api
+    api --> browser
+    api --> explore

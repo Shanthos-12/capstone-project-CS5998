@@ -1,0 +1,18 @@
+flowchart LR
+    raw["Official local inputs<br/>12 monthly Parquets<br/>Lookup + zone polygons<br/>URLs, times, sizes, SHA-256"]
+    audit["Validate and audit<br/>Schemas, timestamps, zones<br/>Confirmed coverage only<br/>Report exclusions; retain raw"]
+    hourly["Hourly observations<br/>UTC keys; New York labels<br/>Quarantine ambiguous hours<br/>Missing coverage stays unknown"]
+    split["Chronological design<br/>Jan–Aug train / Sep–Oct val<br/>Nov–Dec final assessment<br/>Train-only cohort and EDA"]
+    features["Features before H<br/>Zone lags + shifted means<br/>Lagged neighbour signals<br/>Calendar, holiday and trend"]
+    compare["Validation comparison<br/>4 baselines + 7 LightGBMs<br/>Identical eligible timestamps<br/>Select minimum validation MAE"]
+    freeze["Freeze selected model<br/>spatial_holiday_trend<br/>Weights, inputs, code, versions<br/>Seed 42; 500 selected rounds"]
+    test["Saved final assessment<br/>November–December 2025<br/>MAE 19.4335 pickups/zone-hour<br/>Test now exposed; no reselection"]
+    bundle["Serving and evidence<br/>Frozen model + checked history<br/>Saved metrics and figures<br/>Offline handoff asset bundle"]
+    raw --> audit
+    audit --> hourly
+    hourly --> split
+    split --> features
+    features --> compare
+    compare --> freeze
+    freeze --> test
+    test --> bundle

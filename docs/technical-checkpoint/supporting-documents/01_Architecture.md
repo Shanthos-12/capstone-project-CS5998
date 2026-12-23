@@ -1,6 +1,8 @@
 # StreamCast architecture
 
-As of November 25, the Q1 preparation/EDA/features pipeline, baselines, temporal/spatial LightGBM, validation selection and frozen final held-out evaluation have run on real data. The historical-replay FastAPI service is implemented and verified. The Milestone 5 local dashboard is implemented; Kafka remains future scope.
+Historical Q1 checkpoint architecture, retained below. For the annual system, shared-clock raw replay and recovery/reproduction workflow, use the [current final architecture diagrams](../../final-handoff/StreamCast_Final_Architecture.md).
+
+As of November 25, the Q1 preparation/EDA/features pipeline, baselines, temporal/spatial LightGBM, validation selection and frozen final held-out evaluation have run on real data. The historical-replay FastAPI service is implemented and verified. The Milestone 5 local dashboard is implemented; Kafka was future scope at that checkpoint. The 23 December extension is now verified locally; see [current architecture](../../final-handoff/StreamCast_Final_Architecture.md) and [Kafka results](../Kafka_Experiment_Results.md).
 
 ```mermaid
 flowchart TD

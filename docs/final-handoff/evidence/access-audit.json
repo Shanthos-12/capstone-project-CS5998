@@ -1,0 +1,76 @@
+{
+  "checked_at_utc": "2026-12-22T15:06:53.826720+00:00",
+  "github": {
+    "checked_at_utc": "2026-12-22T14:50:42.897720+00:00",
+    "method": "Anonymous GitHub REST API; no Authorization header or credential helper",
+    "repository": "https://github.com/Shanthos-12/capstone-project-CS5998",
+    "http_status": 200,
+    "private": false,
+    "visibility": "public",
+    "default_branch": "code-only",
+    "remote_head": "a76fbe03e7d4be049ebbcd2ed1ab04a9d8539a8f",
+    "pushed_at": "2026-12-22T12:56:24Z",
+    "tree_truncated": false,
+    "paths": {
+      "README.md": true,
+      "src/streamcast/trip_replay.py": false,
+      "src/streamcast/workflow.py": false,
+      "src/streamcast/reproduction.py": false,
+      "docs/technical-checkpoint/Step_7B_Benchmark_Results.md": false,
+      "docs/final-handoff/README.md": false
+    },
+    "main": {
+      "head": "3202cbadf233f0780dde536c05aac974a49ad17e",
+      "url": "https://github.com/Shanthos-12/capstone-project-CS5998/tree/main",
+      "tree_truncated": false,
+      "paths": {
+        "README.md": true,
+        "src/streamcast/trip_replay.py": true,
+        "src/streamcast/workflow.py": true,
+        "src/streamcast/reproduction.py": false,
+        "docs/technical-checkpoint/Step_7B_Benchmark_Results.md": false,
+        "docs/final-handoff/README.md": false
+      }
+    }
+  },
+  "drive": {
+    "query": "StreamCast",
+    "method": "Owner-connected Drive metadata search; no sharing writes or content exports",
+    "files": [
+      {
+        "title": "StreamCast Technical Checkpoint",
+        "url": "https://docs.google.com/presentation/d/1xkViwFzP8z0Yfb131e-sdOzQUqzrZa1JSdt0Ewyf2ZQ/edit?usp=drivesdk",
+        "shared": false
+      },
+      {
+        "title": "StreamCast_Technical_Checkpoint_Guide",
+        "url": "https://docs.google.com/document/d/1wbj6q0N5KWMw1aH41clAqtC1Cy95aFVPHG6QX8W5Dg4/edit?usp=drivesdk",
+        "shared": false
+      },
+      {
+        "title": "StreamCast Technical Checkpoint Summary",
+        "url": "https://docs.google.com/document/d/1HycbeFluFnrqqen_y64N-LOH7W5cnJ9I5Wl8jYgYHKU/edit?usp=drivesdk",
+        "shared": false
+      },
+      {
+        "title": "StreamCast \u2013 Milestone 1 Project Definition",
+        "url": "https://docs.google.com/document/d/1wRKl5F3N_t_GbHu0iCRvIVHPgewlZH6RpP809AENUjw/edit?usp=drivesdk",
+        "shared": false
+      }
+    ],
+    "recording_found_in_this_search": false,
+    "anonymous_or_assessor_access_verified": false
+  },
+  "artifact": {
+    "local_path": "artifacts/handoff/step7e-2026-12-22-v2/streamcast-annual-assets.zip",
+    "size_bytes": 1161612785,
+    "sha256": "2be5fa0b346182740f9b51810d59d75c2572bb0583a68c8abd48f6cd40f8f9bf",
+    "members_verified": 148,
+    "remote_url": null,
+    "assessor_download_verified": false
+  },
+  "public_deployment_verified": false,
+  "final_report_completed_by_this_delivery": false,
+  "sharing_changes_performed": false,
+  "push_performed": false
+}

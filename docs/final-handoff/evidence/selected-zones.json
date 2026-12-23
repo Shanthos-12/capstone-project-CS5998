@@ -1,0 +1,226 @@
+{
+  "selection": "training_pickup_volume",
+  "tie_break": "location_id_ascending",
+  "training_interval": {
+    "name": "train",
+    "start_index_inclusive": 0,
+    "end_index_exclusive": 5831,
+    "hours": 5831,
+    "actual_fraction": 0.6656392694063927,
+    "start_utc_inclusive": "2025-01-01T05:00:00+00:00",
+    "end_utc_exclusive": "2025-09-01T04:00:00+00:00",
+    "start_local_inclusive": "2025-01-01T00:00:00-05:00",
+    "end_local_exclusive": "2025-09-01T00:00:00-04:00",
+    "rows": 116620
+  },
+  "source": {
+    "file": "preprocessing-report.json",
+    "sha256": "5db9d40953301ae351eca8ce19a013acf6b6950b7710278ffed6d705ceffb253",
+    "hourly_inputs": [
+      {
+        "file": "hourly-demand-2025-01.parquet",
+        "size_bytes": 80059,
+        "sha256": "b987211523e5a7a3aca9c6fd770aeb4e2ef0133cea7d7f79644cb080e0a286ca"
+      },
+      {
+        "file": "hourly-demand-2025-02.parquet",
+        "size_bytes": 74064,
+        "sha256": "096e9afc075c49695d6e9a3eaf19a570f2fd9aad7f1e8f76fd1734ec2847d5c7"
+      },
+      {
+        "file": "hourly-demand-2025-03.parquet",
+        "size_bytes": 82179,
+        "sha256": "d3bc17b09de6ca9beab6b7a50cbd59c994171db71a5703c72e28877228511900"
+      },
+      {
+        "file": "hourly-demand-2025-04.parquet",
+        "size_bytes": 77208,
+        "sha256": "d2ae8404dcb19f443b7503d828d737db83d81176aea51e20b82239d2fcec6b9f"
+      },
+      {
+        "file": "hourly-demand-2025-05.parquet",
+        "size_bytes": 81134,
+        "sha256": "8ed5c7d06d62cfd2a8b6b4c23cb7dd8ee7a4c4881198cb233eaae53c4bdd7506"
+      },
+      {
+        "file": "hourly-demand-2025-06.parquet",
+        "size_bytes": 80353,
+        "sha256": "d55960ab44449f678c431da0bf86214f2006e7b6c66e3b503582e102a56728f8"
+      },
+      {
+        "file": "hourly-demand-2025-07.parquet",
+        "size_bytes": 79984,
+        "sha256": "36842135b37b309575f142c4d9f4a368297cab19436d9d2e4b38579566c53c0d"
+      },
+      {
+        "file": "hourly-demand-2025-08.parquet",
+        "size_bytes": 79236,
+        "sha256": "fb00627607451d75174a4148a61ed5bf63d9c986b0c335c0fd004f542792931a"
+      },
+      {
+        "file": "hourly-demand-2025-09.parquet",
+        "size_bytes": 78882,
+        "sha256": "9e4c7b7a03c357745e4735df9d397ff472415c87e2af14ca6eb59962b46f5260"
+      },
+      {
+        "file": "hourly-demand-2025-10.parquet",
+        "size_bytes": 80607,
+        "sha256": "bb2afe6ab7d434ea4d19378ede6d66afa3ad932896afa75d1de19263a2503905"
+      },
+      {
+        "file": "hourly-demand-2025-11.parquet",
+        "size_bytes": 81418,
+        "sha256": "3ac4a5467e003699ff5279c26e662916921030560372164fcaa610349d4daf01"
+      },
+      {
+        "file": "hourly-demand-2025-12.parquet",
+        "size_bytes": 79728,
+        "sha256": "3e55913d9b5e515e1079a639ce40b9a66ef451bd59378c41d9da8800c6aa6fcc"
+      }
+    ]
+  },
+  "candidate_count": 69,
+  "selected_count": 20,
+  "zones": [
+    {
+      "rank": 1,
+      "zone_id": 161,
+      "borough": "Manhattan",
+      "zone": "Midtown Center",
+      "training_pickups": 1383275
+    },
+    {
+      "rank": 2,
+      "zone_id": 237,
+      "borough": "Manhattan",
+      "zone": "Upper East Side South",
+      "training_pickups": 1340918
+    },
+    {
+      "rank": 3,
+      "zone_id": 236,
+      "borough": "Manhattan",
+      "zone": "Upper East Side North",
+      "training_pickups": 1184846
+    },
+    {
+      "rank": 4,
+      "zone_id": 230,
+      "borough": "Manhattan",
+      "zone": "Times Sq/Theatre District",
+      "training_pickups": 1013925
+    },
+    {
+      "rank": 5,
+      "zone_id": 186,
+      "borough": "Manhattan",
+      "zone": "Penn Station/Madison Sq West",
+      "training_pickups": 1004131
+    },
+    {
+      "rank": 6,
+      "zone_id": 162,
+      "borough": "Manhattan",
+      "zone": "Midtown East",
+      "training_pickups": 982330
+    },
+    {
+      "rank": 7,
+      "zone_id": 142,
+      "borough": "Manhattan",
+      "zone": "Lincoln Square East",
+      "training_pickups": 884212
+    },
+    {
+      "rank": 8,
+      "zone_id": 170,
+      "borough": "Manhattan",
+      "zone": "Murray Hill",
+      "training_pickups": 850802
+    },
+    {
+      "rank": 9,
+      "zone_id": 234,
+      "borough": "Manhattan",
+      "zone": "Union Sq",
+      "training_pickups": 843031
+    },
+    {
+      "rank": 10,
+      "zone_id": 68,
+      "borough": "Manhattan",
+      "zone": "East Chelsea",
+      "training_pickups": 814198
+    },
+    {
+      "rank": 11,
+      "zone_id": 163,
+      "borough": "Manhattan",
+      "zone": "Midtown North",
+      "training_pickups": 806317
+    },
+    {
+      "rank": 12,
+      "zone_id": 79,
+      "borough": "Manhattan",
+      "zone": "East Village",
+      "training_pickups": 790302
+    },
+    {
+      "rank": 13,
+      "zone_id": 239,
+      "borough": "Manhattan",
+      "zone": "Upper West Side South",
+      "training_pickups": 786112
+    },
+    {
+      "rank": 14,
+      "zone_id": 48,
+      "borough": "Manhattan",
+      "zone": "Clinton East",
+      "training_pickups": 758233
+    },
+    {
+      "rank": 15,
+      "zone_id": 249,
+      "borough": "Manhattan",
+      "zone": "West Village",
+      "training_pickups": 700317
+    },
+    {
+      "rank": 16,
+      "zone_id": 164,
+      "borough": "Manhattan",
+      "zone": "Midtown South",
+      "training_pickups": 678527
+    },
+    {
+      "rank": 17,
+      "zone_id": 141,
+      "borough": "Manhattan",
+      "zone": "Lenox Hill West",
+      "training_pickups": 660732
+    },
+    {
+      "rank": 18,
+      "zone_id": 140,
+      "borough": "Manhattan",
+      "zone": "Lenox Hill East",
+      "training_pickups": 594828
+    },
+    {
+      "rank": 19,
+      "zone_id": 107,
+      "borough": "Manhattan",
+      "zone": "Gramercy",
+      "training_pickups": 594067
+    },
+    {
+      "rank": 20,
+      "zone_id": 246,
+      "borough": "Manhattan",
+      "zone": "West Chelsea/Hudson Yards",
+      "training_pickups": 567696
+    }
+  ]
+}
